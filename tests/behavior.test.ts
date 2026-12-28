@@ -250,5 +250,45 @@ test('a grass click can interrupt hunger without an immediate second request', (
   assert.equal(s.anim.action, 'sleep')
 })
 
+test('a meal only settles after eating, even if redirected, petted or tapped twice', () => {
+  const s = setup()
+  let portions = 2
+  const serve = () => s.behavior.feed({ x: 300, y: 250 }, () => {
+    if (!s.needs.feed(12)) return false
+    portions--
+    return true
+  })
+  serve()
+  step(s, 1)
+  s.behavior.runTo({ x: 200, y: 260 })
+  step(s, 45)
+  assert.equal(portions, 2)
+  serve()
+  step(s, 12)
+  s.behavior.interact()
+  step(s, 42)
+  assert.equal(portions, 2)
+  serve()
+  serve()
+  step(s, 50)
+  assert.equal(portions, 1)
+  assert.equal(s.needs.satiety, 84)
+})
 
-
+test('only a completed player-initiated chase earns a reward', () => {
+  const s = setup()
+  let rewards = 0
+  const play = () => s.behavior.playBall(() => rewards++)
+  play()
+  assert(s.behavior.ballTarget)
+  step(s, 3)
+  s.behavior.interact()
+  assert.equal(s.behavior.ballTarget, undefined)
+  step(s, 30)
+  assert.equal(rewards, 0)
+  play()
+  play()
+  step(s, 35)
+  assert.equal(rewards, 1)
+  assert.equal(s.behavior.busy, false)
+})

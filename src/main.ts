@@ -1,4 +1,6 @@
 import './style.css'
+import { Player } from './Player'
+import { setupInventory } from './Inventory'
 import { shibaFeeding } from './Feeding'
 import { AssetManager } from './AssetManager'
 import { PetAnimator } from './PetAnimator'
@@ -33,7 +35,7 @@ const game = new Game({
   needs.update(dt, anim.action)
   pet.update(dt)
   behavior.update()
-  renderer.draw(dt)
+  renderer.draw(dt, behavior.ballTarget)
   const halfBubble = note.offsetWidth / 2
   const center = Math.max(halfBubble + 12, Math.min(canvas.clientWidth - halfBubble - 12, pet.x))
   note.style.left = center + 'px'
@@ -44,7 +46,8 @@ window.addEventListener('pagehide', () => needs.save())
 
 async function start() {
   await assets.load()
-  new PetInteraction(canvas, renderer, behavior)
+  const feed = setupInventory(new Player(storage), needs, behavior, () => renderer.foodApproachPoint())
+  new PetInteraction(canvas, renderer, behavior, feed)
   if (import.meta.env.DEV) {
     window.addEventListener('keydown', event => {
       if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return

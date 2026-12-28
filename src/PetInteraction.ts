@@ -8,7 +8,7 @@ export class PetInteraction {
   private lastPet = -Infinity
 
   constructor(private canvas: HTMLCanvasElement, private renderer: PetRenderer,
-    private behavior: PetBehavior) {
+    private behavior: PetBehavior, private feed: () => void) {
     canvas.addEventListener('pointerdown', this.down)
     canvas.addEventListener('pointermove', this.move)
     canvas.addEventListener('pointerup', this.up)
@@ -50,7 +50,7 @@ export class PetInteraction {
     clearTimeout(this.hold)
     const p = this.point(e)
     if (!s.moved) {
-      if (this.renderer.hitFood(p)) this.behavior.feed(this.renderer.foodApproachPoint())
+      if (this.renderer.hitFood(p)) this.feed()
       else if (this.renderer.hit(p)) {
         this.behavior.interact()
         this.lastPet = performance.now()

@@ -55,7 +55,7 @@ export class PetRenderer {
     return false
   }
 
-  draw(dt: number) {
+  draw(dt: number, ball?: Point) {
     this.time += dt
     const { ctx, anim, pet } = this
     const { width, height } = pet.bounds
@@ -95,6 +95,16 @@ export class PetRenderer {
       ctx.fillRect(meterX - meterWidth / 2, meterY + 2, meterWidth, meterHeight)
       ctx.fillStyle = this.needs.hungry ? '#ce896a' : '#89a65d'
       ctx.fillRect(meterX - meterWidth / 2, meterY + 2, meterWidth * this.needs.satiety / 100, meterHeight)
+    }
+    if (ball) {
+      const toy = this.assets.get('items/toys/ball')
+      const size = toy.image.height * toy.scale
+      const bounce = action === 'play' ? Math.abs(Math.sin(elapsed / 860 * Math.PI * 2)) * 16 : 0
+      ctx.fillStyle = '#45652c55'
+      ctx.beginPath()
+      ctx.ellipse(ball.x, ball.y, 13, 3, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.drawImage(toy.image, ball.x - toy.x * toy.scale, ball.y - size - bounce, toy.image.width * toy.scale, size)
     }
     ctx.save()
     ctx.translate(pet.x, pet.y)

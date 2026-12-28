@@ -14,3 +14,44 @@ body { min-height: 100svh }
 .pet-speech.heart { color: #a65f50 }.pet-speech.petal { color: #a47b37 }
 @media (max-width: 420px) { .pet-speech { max-width: min(260px, calc(100vw - 42px)); padding: 10px 16px 11px; font-size: 13px } }
 @media (prefers-reduced-motion: reduce) { .pet-speech { transition: none } }
+
+button { font: inherit; font-weight: 600; color: inherit; background: none; padding: 0; border: none; cursor: pointer; touch-action: manipulation }
+button:focus-visible { outline: 3px solid #5487a0; outline-offset: 2px }
+button:active:enabled { transform: translateY(2px) }
+#wallet { position: absolute; z-index: 3; inset: max(16px, env(safe-area-inset-top)) 16px auto; align-items: center; gap: 10px; pointer-events: none }
+#wallet:not([hidden]) { display: flex }
+#wallet button, #wallet .purse, #notice { background: #fff8e4; border: 2px solid #fffef1; box-shadow: 0 3px 0 #94612e66, 0 5px 14px #52412a33 }
+#wallet button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; pointer-events: auto }
+#wallet svg { width: 36px; height: 36px; filter: drop-shadow(0 1px 0 #bd833e66) }
+.purse { display: inline-flex; align-items: center; gap: 7px; color: #714625; font-size: 18px; font-variant-numeric: tabular-nums }
+#wallet .purse { margin-right: auto; border-radius: 24px; padding: 4px 15px 4px 5px }
+.coin { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; background: linear-gradient(145deg,#fff3a0,#ffbf39 60%); border-radius: 50%; border: 1.5px solid #b56c25; box-shadow: inset 0 -2px #ed9525, inset 0 2px #fff8bb }
+.coin::before { content: ''; width: 65%; height: 65%; background: #d27c20; clip-path: polygon(50% 0,65% 31%,100% 37%,75% 63%,81% 100%,50% 82%,18% 100%,25% 63%,0 37%,35% 31%) }
+#notice { position: absolute; z-index: 3; top: calc(max(16px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 7px 14px; border-radius: 20px; font-size: 13px; pointer-events: none; transition: opacity .25s }
+#notice:empty { opacity: 0 }
+dialog { width: min(368px, 94vw); max-width: none; max-height: 92svh; padding: 16px; border: 3px solid #fffbea; background: #fff6dd; color: #57422e; border-radius: 28px; box-shadow: 0 5px #ba915a, 0 16px 55px #3b311d57; font-size: 15px }
+dialog::backdrop { background: #25382455; backdrop-filter: blur(2px) }
+dialog header, .good, .good button { display: flex; align-items: center }
+dialog header { gap: 4px; margin-bottom: 12px }
+dialog header button { min-height: 42px; padding: 0 12px; border-radius: 18px; color: #79634b }
+dialog header button[aria-pressed=true], .good button { background: #698745; color: #fffdf0; box-shadow: inset 0 -3px #506e34 }
+dialog .purse { margin-left: auto; font-size: 16px }
+#close { font: 26px/1 sans-serif; width: 40px; padding: 0 }
+#goods { background: #fffdf5; border-radius: 18px; padding: 0 13px }
+.good { min-height: 86px; gap: 12px }
+.good + .good { border-top: 1px dashed #e7d8b8 }
+.good img { width: 52px; height: 52px; object-fit: scale-down; background: #fbefd1; border-radius: 50% }
+.good strong { font-family: 'Microsoft YaHei', sans-serif }
+.good small { display: block; font-size: 12px; margin-top: 4px; color: #79654c }
+.good button { justify-content: center; min-width: 80px; min-height: 44px; margin-left: auto; gap: 6px; border-radius: 16px; font-size: 14px }
+.good .price { background: #ffcf67; color: #663816; box-shadow: inset 0 -3px #e6a23f }
+.good button:disabled { color: #816e53; background: #efe8d8; box-shadow: none; cursor: default }
+#feedback { font-size: 13px; color: #65583e; text-align: center; margin: 14px 0 0; line-height: 1.6; min-height: 21px }
+@media (max-width: 365px) {
+  dialog { padding: 12px 9px }
+  dialog header button { padding: 0 9px }
+  .good { gap: 7px; min-height: 78px }
+  .good img { width: 44px; height: 44px }
+  .good button { min-width: 69px }
+  #goods { padding: 0 8px }
+}
