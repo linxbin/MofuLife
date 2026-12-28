@@ -22,7 +22,6 @@ poses = {
     'lie': [(163,425,1.1), (275,426,1.1), (388,428,1.1), (505,430,1.1)],
     'sleep': [(830,514,1.18), (634,509,1.17)],
     'rise': [(173,595,1.15), (271,581,1.14), (405,594,1.12), (518,598,1.1)],
-    'eat': [(175,927,1), (301,926,1), (406,922,1), (507,924,1), (624,922,1), (742,925,1), (949,929,1)],
 }
 items = {
     'bowls/food-bowl': (165, 1218), 'bowls/water-bowl': (247, 1217),
@@ -32,15 +31,6 @@ items = {
     'furniture/sign': (778, 1227), 'furniture/plant': (843, 1224),
     'furniture/doghouse': (907, 1237), 'furniture/fence': (970, 1234),
     'furniture/tree': (1038, 1222),
-}
-
-# The two close-ups include a painted bowl. Trace the muzzle and paws
-# in cropped frame coordinates so the scene can supply the bowl instead.
-bowl_masks = {
-    'eat/1': [(42,38),(46,37),(51,39),(65,39),(72,37),(74,33),(81,32),
-              (81,51),(39,51),(39,47),(44,45),(44,41)],
-    'eat/2': [(8,41),(13,40),(16,41),(15,44),(22,45),(31,46),(39,44),
-              (38,41),(41,40),(44,42),(46,48),(52,50),(52,58),(8,58)],
 }
 
 seen = set()
@@ -54,8 +44,6 @@ def extract(name, sx, sy, folder):
     box = np.s_[y-2:y+h+2, x-2:x+w+2]
     pixels = sheet[box].copy()
     edge = cv2.dilate((labels[box] == label).astype('uint8'), np.ones((3,3),'uint8'))
-    if name in bowl_masks:
-        cv2.fillPoly(edge, [np.array(bowl_masks[name], dtype=np.int32)], 0)
     alpha = pixels[:,:,3].astype(float)
     pixels[:,:,3] = np.clip((alpha-62)*255/182, 0, 255) * edge
     pixels[pixels[:,:,3] == 0] = 0
