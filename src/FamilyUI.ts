@@ -43,11 +43,15 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
     }
     el('emotion').textContent = feelings.emotion
     meter('xp', xp, goal)
+    const { remaining } = family.dailyCare
+    const next = family.nextUnlock
+    el('care-left').textContent = remaining ? '今日陪伴还可得 ' + remaining + ' 点经验' : '今天的陪伴经验领满啦'
+    el('next-unlock').textContent = next ? 'Lv.' + next.level + ' 解锁' + next.name : '再得 ' + (goal - xp) + ' 点经验升级'
     meter('satiety', Math.round(needs.satiety))
     meter('energy', Math.round(needs.energy))
     el('tip').textContent = needs.hungry ? '肚子咕噜咕噜响，点食盆添些粮吧。'
       : needs.tired ? '想在草地上睡一会儿，醒来就有精神啦。' : feelings.subdued ? '摸摸我的头，或给我一块小零食吧。'
-      : feelings.mood >= 90 ? '今天想在草地上跑个痛快！' : '摸摸头、喂食和玩球都能积累经验。'
+      : feelings.mood >= 90 ? '今天想在草地上跑个痛快！' : '摸摸头、喂食和陪玩都能积累经验。'
   }
 
   function refresh() {
@@ -137,15 +141,18 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
 
   return {
     update,
-    reward(action: 'pet' | 'meal' | 'play') {
+    reward(action: 'pet' | 'meal' | 'play' | number) {
       const before = family.progress.level
-      const added = family.reward(action)
+      const next = family.nextUnlock
+      const added = typeof action === 'number' ? family.addExperience(action) : family.reward(action)
       if (!added) return
       refresh()
-      const up = family.progress.level > before
-      el('gain').textContent = up ? '升级啦！Lv.' + family.progress.level : '经验 +' + added
+      const { level } = family.progress
+      const unlock = next?.level === level ? ' · 解锁' + next.name : ''
+      el('gain').textContent = level > before ? 'Lv.' + level + (unlock || ' 升级啦！') : '经验 +' + added
       clearTimeout(timer)
-      timer = window.setTimeout(() => { el('gain').textContent = '' }, 2200)
+      timer = window.setTimeout(() => { el('gain').textContent = '' }, unlock ? 3500 : 2200)
+      return level > before ? el('gain').textContent : ''
     },
   }
 }

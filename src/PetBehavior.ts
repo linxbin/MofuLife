@@ -26,12 +26,21 @@ export class PetBehavior {
   private pourTick = 0
   get handFeeding() { return !!this.feeding && this.snack }
   get eating() { return this.anim.action === 'eat' || this.anim.action === 'nibble' }
-  private playing?: () => void
+  private playing?: { toy: 'ball' | 'frisbee', finish: () => void, distance: number }
   get busy() { return !!(this.feeding || this.playing || this.station?.pouring) }
-  get ballTarget() {
+  get toyTarget() {
     if (!this.playing) return
     const goal = this.pet.target ?? this.pet
-    return { x: goal.x + 38 * this.pet.facing, y: goal.y - 2 }
+    const { toy, distance } = this.playing
+    const left = Math.hypot(goal.x - this.pet.x, goal.y - this.pet.y)
+    const t = distance ? 1 - Math.min(1, left / distance) : 1
+    // Let the disc glide ahead of the dog and settle near its paws.
+    const lead = toy === 'frisbee' ? 1 - (1 - t) ** 2 : 1
+    return {
+      toy, x: this.pet.x + 38 * this.pet.facing + (goal.x - this.pet.x) * lead,
+      y: this.pet.y - 2 + (goal.y - this.pet.y) * lead,
+      lift: toy === 'frisbee' ? 32 * (1 - t) + 44 * Math.sin(t * Math.PI) : 0,
+    }
   }
   private wagAfterMeal = false
   private seekingFood = false
@@ -113,18 +122,18 @@ export class PetBehavior {
     this.anim.replace('wag', Priority.Auto, 100)
     this.schedule()
   }
-  playBall(finish: () => void) {
+  playWith(toy: 'ball' | 'frisbee', finish: () => void) {
     if (this.busy) return
     this.greeting = undefined
-    this.playing = finish
     this.lastTouch = this.anim.elapsed
     this.sleeping = this.napping = this.seekingFood = this.wagAfterMeal = false
     this.arrivedAt = undefined
     const { width, height } = this.pet.bounds
     const side = this.pet.x < width / 2 ? 1 : -1
-    const target = { x: this.pet.x + side * 165, y: height * between(0.73, 0.87) }
+    const target = this.pet.limit({ x: this.pet.x + side * 165, y: height * between(0.73, 0.87) })
+    this.playing = { toy, finish, distance: Math.hypot(target.x - this.pet.x, target.y - this.pet.y) }
     this.anim.replace(this.pet.go(target, true) ? 'run' : 'play', Priority.User, 80)
-    this.say('小球滚到草丛里啦！', 'heart')
+    this.say(toy === 'ball' ? '小球滚到草丛里啦！' : '飞起来啦！看我追上它！', 'heart')
   }
   startPour() {
     if (this.busy || !this.station?.startPour()) return false
@@ -275,7 +284,7 @@ export class PetBehavior {
       if (this.pet.target) return
       if (this.anim.action === 'run') this.anim.replace('play', Priority.User, 85)
       if (!this.anim.finished) return
-      const finish = this.playing
+      const { finish } = this.playing
       this.playing = undefined
       this.anim.replace('wag', Priority.Auto, 95)
       this.say('追到啦！再来一次好不好？', 'heart')

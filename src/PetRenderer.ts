@@ -55,7 +55,7 @@ export class PetRenderer {
     return false
   }
 
-  draw(dt: number, ball?: Point, station?: FoodStation, snack = false) {
+  draw(dt: number, target?: Point & { toy: 'ball' | 'frisbee', lift: number }, station?: FoodStation, snack = false) {
     this.time += dt
     const { ctx, anim, pet } = this
     const { width, height } = pet.bounds
@@ -101,15 +101,15 @@ export class PetRenderer {
       ctx.drawImage(bone.image, pet.x + dir * (54 - t * 10) - 13, pet.y - 45 + t * 19,
         bone.image.width * bone.scale, bone.image.height * bone.scale)
     }
-    if (ball) {
-      const toy = this.assets.get('items/toys/ball')
+    if (target) {
+      const toy = this.assets.get('items/toys/' + target.toy)
       const size = toy.image.height * toy.scale
-      const bounce = action === 'play' ? Math.abs(Math.sin(elapsed / 860 * Math.PI * 2)) * 16 : 0
+      const bounce = action === 'play' && target.toy === 'ball' ? Math.abs(Math.sin(elapsed / 860 * Math.PI * 2)) * 16 : target.lift
       ctx.fillStyle = '#45652c55'
       ctx.beginPath()
-      ctx.ellipse(ball.x, ball.y, 13, 3, 0, 0, Math.PI * 2)
+      ctx.ellipse(target.x, target.y, 13, 3, 0, 0, Math.PI * 2)
       ctx.fill()
-      ctx.drawImage(toy.image, ball.x - toy.x * toy.scale, ball.y - size - bounce, toy.image.width * toy.scale, size)
+      ctx.drawImage(toy.image, target.x - toy.x * toy.scale, target.y - size - bounce, toy.image.width * toy.scale, size)
     }
     ctx.save()
     ctx.translate(pet.x, pet.y)

@@ -15,6 +15,7 @@ export class AssetManager {
     await Promise.all([
       this.loadSprite(foodBowl.sprite, import.meta.env.BASE_URL + foodBowl.sprite + '.png', undefined, foodBowl.width),
       this.loadSprite('items/toys/ball', import.meta.env.BASE_URL + 'items/toys/ball.png', undefined, 27),
+      this.loadSprite('items/toys/frisbee', import.meta.env.BASE_URL + 'items/toys/frisbee.png', undefined, 35),
       ...['-empty', '-half'].map(suffix => this.loadSprite(foodBowl.sprite + suffix,
         import.meta.env.BASE_URL + foodBowl.sprite + suffix + '.png', undefined, foodBowl.width)),
       this.loadSprite('items/toys/bone', import.meta.env.BASE_URL + 'items/toys/bone.png', undefined, 27),

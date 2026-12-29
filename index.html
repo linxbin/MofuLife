@@ -14,6 +14,15 @@
       <div id="note" class="pet-speech" role="status" aria-live="polite"></div>
       <div id="wallet" hidden>
         <span class="purse" aria-label="金币"><i class="coin"></i><b class="balance"></b></span>
+        <button id="calendar" title="每日签到" aria-label="每日签到" aria-haspopup="dialog">
+          <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#774931" stroke-width="1.8" stroke-linejoin="round">
+            <rect x="5" y="7" width="30" height="29" rx="5" fill="#efad60"/>
+            <rect x="5" y="6" width="30" height="27" rx="5" fill="#fff3c8"/>
+            <path fill="#e97b5b" d="M5 15v-4q0-5 5-5h20q5 0 5 5v4z"/>
+            <g fill="#b9d590"><rect x="11" y="3" width="4" height="8" rx="2"/><rect x="25" y="3" width="4" height="8" rx="2"/></g>
+            <use href="#paw" x="12" y="16" width="16" height="16" fill="#b66a3b" stroke="none"/>
+          </svg>
+        </button>
         <button id="shop" title="商店" aria-label="商店">
           <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#784932" stroke-width="1.8" stroke-linejoin="round">
             <path fill="#f6bc72" d="M7 15h26v19H7z"/><path fill="#8ec3ba" d="M11 21h9v8h-9z"/><path fill="#aa6542" d="M24 21h6v13h-6z"/>
@@ -34,6 +43,24 @@
         </button>
       </div>
       <div id="notice" role="status"></div>
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <symbol id="paw" viewBox="0 0 32 32">
+          <ellipse cx="5" cy="13" rx="3.4" ry="4.7" transform="rotate(-25 5 13)"/>
+          <ellipse cx="12" cy="7" rx="3.4" ry="4.8"/>
+          <ellipse cx="20" cy="7" rx="3.4" ry="4.8"/>
+          <ellipse cx="27" cy="13" rx="3.4" ry="4.7" transform="rotate(25 27 13)"/>
+          <path d="M7 21Q16 6 25 21C30 29 24 31 18 29Q16 28 14 29C8 31 2 29 7 21"/>
+        </symbol>
+      </svg>
+      <dialog id="checkin" aria-labelledby="check-title">
+        <button id="close-checkin" aria-label="关闭签到">×</button>
+        <h2 id="check-title">每日签到</h2>
+        <p>攒满七枚爪印，再开新一页。漏签也会保留哦！</p>
+        <ol id="stamps"></ol>
+        <div class="daily-food"><img src="/items/bowls/food-bowl.png" alt="">每天都有 3 份狗粮<span id="extra-snack"></span></div>
+        <div id="check-result" role="status"></div>
+        <button id="claim" autofocus>签到领取</button>
+      </dialog>
       <dialog id="inventory" aria-label="商店和背包">
         <header>
           <button id="shop-tab">商店</button>
@@ -84,6 +111,7 @@
             <span>心情 <b id="emotion"></b></span>
           </div>
           <div class="stat">经验值 <progress id="xp" aria-label="经验值"></progress><b id="xp-value"></b></div>
+          <div class="growth-note"><span id="care-left"></span><b id="next-unlock"></b></div>
           <div class="stat">饱腹度 <progress id="satiety" max="100" aria-label="饱腹度"></progress><b id="satiety-value"></b></div>
           <div class="stat">精力 <progress id="energy" max="100" aria-label="精力"></progress><b id="energy-value"></b></div>
           <p id="tip"></p>

@@ -33,7 +33,9 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #family #edit { min-height: 32px; padding: 0 9px; background: #f7e3b9; border-radius: 12px; vertical-align: middle; font-size: 12px }
 #family #days, #family #since { color: #766047 }
 #family #tip { color: #627744; margin-bottom: 0; font-size: 13px }
-.stat { display: grid; align-items: center; grid-template-columns: 52px 1fr 58px; text-align: left; gap: 5px; font-size: 14px; margin: 15px 0 }
+.stat { display: grid; align-items: center; grid-template-columns: 52px 1fr minmax(58px,auto); text-align: left; gap: 5px; font-size: 14px; margin: 15px 0 }
+.growth-note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; font-size: 12px; margin-top: -8px; color: #795933 }
+.growth-note b { color: #526d36; background: #e9efce; padding: 3px 7px; border-radius: 10px }
 .stat b { text-align: right }
 .stat progress { height: 10px }
 #satiety::-webkit-progress-value { background: #e6a24d }

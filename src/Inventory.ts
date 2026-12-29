@@ -95,6 +95,13 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     return { id, button, icon: row.querySelector('img')!, info: row.querySelector('small')! }
   })
 
+  const disc = document.createElement('div')
+  disc.className = 'good'
+  disc.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}items/toys/frisbee.png">
+    <div><strong>飞盘</strong><small>可反复使用</small></div><button>扔飞盘</button>`
+  disc.querySelector('button')!.onclick = () => play('frisbee')
+  element('goods').append(disc)
+
   function render(message?: string) {
     balances.forEach(node => {
       const amount = String(player.coins)
@@ -103,6 +110,7 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     })
     if (!dialog.open) return
     const buying = page === 'shop'
+    disc.hidden = buying || !player.hasFrisbee
     element('shop-tab').setAttribute('aria-pressed', String(buying))
     element('bag-tab').setAttribute('aria-pressed', String(!buying))
     for (const { id, button, info } of rows) {
@@ -120,12 +128,13 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
       button.innerHTML = price ? '<i class="coin"></i>' + item.price : label
       button.setAttribute('aria-label', price ? `购买${item.name}，${item.price} 金币` : label + ' ' + item.name)
     }
-    const gift = `每天进庭院，领 ${daily.coins} 金币和 ${daily.food} 份狗粮`
-    const play = `玩球每次 +${daily.reward} 金币，今日还可领 ${player.playsLeft} 次`
+    const canClaim = player.calendar(new Date()).available
+    const gift = canClaim ? '点庭院的日历，签到领金币和狗粮' : '今天已签到，明天再来领礼物吧'
+    const play = `陪玩每次 +${daily.reward} 金币，今日还可领 ${player.playsLeft} 次`
     if (!message && buying && player.coins < items.food.price) {
-      feedback.textContent = player.quantity('ball') && player.playsLeft
-        ? '金币不足，去背包玩球可得 ' + daily.reward + ' 金币'
-        : '金币不足，明天可领 ' + daily.coins + ' 金币和 ' + daily.food + ' 份狗粮'
+      feedback.textContent = (player.quantity('ball') || player.hasFrisbee) && player.playsLeft
+        ? '金币不足，去背包陪玩可得 ' + daily.reward + ' 金币'
+        : gift
     } else feedback.textContent = message ?? (buying ? gift : play)
   }
 
@@ -188,8 +197,8 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
         collect(row.icon)
         motion(row.info, [{ color: '#42832a', scale: '1.08' }, { scale: '1' }], 350)
       } else if (player.coins < item.price) {
-        render(`还差 ${item.price - player.coins} 金币，` + (player.quantity('ball') && player.playsLeft
-          ? '去背包陪' + petName() + '玩球吧' : '明天再来领金币吧'))
+        render(`还差 ${item.price - player.coins} 金币，` + ((player.quantity('ball') || player.hasFrisbee) && player.playsLeft
+          ? '去背包陪' + petName() + '玩吧' : player.calendar(new Date()).available ? '去日历签到领金币吧' : '明天再来领金币吧'))
         motion(dialog.querySelector('.purse')!, [0, -4, 4, -3, 2, 0].map(x => ({ translate: x + 'px' })), 270)
       }
       motion(feedback, [{ opacity: .4, translate: '0 4px' }, { opacity: 1, translate: '0' }], 170)
@@ -197,27 +206,28 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     }
     if (id === 'food' && player.bowl === 1) return render('食盆已经满啦')
     if (!player.quantity(id)) return open('shop', '点击价格购买' + item.name)
+    if (id === 'ball') return play(id)
     if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
     if (id === 'food') {
       behavior.startPour()
       return
     }
-    if (id === 'snack') return behavior.offerSnack()
-    behavior.playBall(() => {
+    behavior.offerSnack()
+  }
+
+  function play(toy: 'ball' | 'frisbee') {
+    if (toy === 'frisbee' && !player.hasFrisbee) return
+    if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
+    void close()
+    behavior.playWith(toy, () => {
+      player.visit(new Date())
       reward('play')
-      const earned = player.finishPlay()
-      const message = earned ? '陪' + petName() + '玩球  +' + daily.reward + ' 金币' : '今天的玩球奖励已经领完啦'
+      const earned = player.finishPlay(toy)
+      const message = earned ? '陪' + petName() + '玩耍  +' + daily.reward + ' 金币' : '今天的陪玩奖励已经领完啦'
       if (!dialog.open) notify(message)
       render(message)
     })
-  }
-
-  function visit() {
-    if (document.hidden || !player.visit(new Date())) return
-    const message = `今日礼物　金币 +${daily.coins}　狗粮 +${daily.food}`
-    if (!dialog.open) notify(message)
-    render(message)
   }
 
   element('shop').onclick = element('shop-tab').onclick = () => open('shop')
@@ -233,9 +243,6 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) void close()
   }
   element('wallet').hidden = false
-  visit()
   render()
-  document.addEventListener('visibilitychange', visit)
-  window.setInterval(visit, 30000)
   return { chooseFood, refresh: () => render() }
 }

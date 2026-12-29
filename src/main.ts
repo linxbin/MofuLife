@@ -1,5 +1,6 @@
 import './style.css'
 import './family.css'
+import { setupCheckIn } from './CheckIn'
 import { FamilyProfile } from './FamilyProfile'
 import { setupFamily } from './FamilyUI'
 import { Player } from './Player'
@@ -35,7 +36,7 @@ const say = (text: string, kind = 'note') => {
   clearTimeout((say as typeof say & { timer?: number }).timer)
   ;(say as typeof say & { timer?: number }).timer = window.setTimeout(() => note.classList.remove('visible'), 3100)
 }
-const player = new Player(storage)
+const player = new Player(storage, () => family.progress.level)
 let inventory: ReturnType<typeof setupInventory>
 const station = new FoodStation(player, needs, () => {
   ui.reward('meal')
@@ -63,7 +64,7 @@ const game = new Game({
   const pouring = station.pouring
   behavior.update()
   if (pouring && !station.pouring) inventory.refresh()
-  renderer.draw(dt, behavior.ballTarget, station, behavior.handFeeding)
+  renderer.draw(dt, behavior.toyTarget, station, behavior.handFeeding)
   const halfBubble = note.offsetWidth / 2
   const center = Math.max(halfBubble + 12, Math.min(canvas.clientWidth - halfBubble - 12, pet.x))
   note.style.left = center + 'px'
@@ -92,6 +93,7 @@ async function start() {
     playing = true
     inventory = setupInventory(player, behavior, () => bowlPosition(pet.bounds),
       () => family.active!.name, action => ui.reward(action))
+    setupCheckIn(player, () => family.active!.name, xp => ui.reward(xp), inventory.refresh)
     new PetInteraction(canvas, renderer, behavior, inventory.chooseFood)
     if (first) {
       behavior.welcome()

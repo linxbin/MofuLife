@@ -2,18 +2,38 @@ import type { StoragePort } from './PetNeeds'
 
 const key = 'mofu-life.family.v1'
 const limits = { pet: 1, meal: 2, play: 3 }
-const points = { pet: 5, meal: 10, play: 10 }
+const points = { pet: 1, meal: 2, play: 2 }
+const xpGoal = (level: number) => level * 50
+export const unlocks = {
+  frisbee: { level: 2, name: '飞盘' },
+  dailySnack: { level: 3, name: '每日小零食' },
+}
 type Care = keyof typeof limits
+const actions = Object.keys(limits) as Care[]
+const dailyMax = actions.reduce((sum, action) => sum + limits[action] * points[action], 0)
 type Pet = {
   id: string
   species: 'shiba'
   name: string
   adopted: string
+  level: number
   xp: number
   day: string
   counts: Record<Care, number>
 }
-type Family = { version: 1, owner: string, activePetId: string, pets: Pet[] }
+type Family = { version: 2, owner: string, activePetId: string, pets: Pet[] }
+type LegacyFamily = Omit<Family, 'version' | 'pets'> & { version: 1, pets: Omit<Pet, 'level'>[] }
+
+function migrate(saved: LegacyFamily): Family {
+  // The original save stored cumulative XP. Keep the level and fraction of the current bar.
+  const pets = saved.pets.map(pet => {
+    const n = Math.floor(Math.sqrt(1 + pet.xp / 5) - 1)
+    const partial = pet.xp - (5 * n * n + 10 * n)
+    const xp = Math.floor(partial * xpGoal(n + 1) / (15 + n * 10))
+    return { ...pet, level: n + 1, xp }
+  })
+  return { ...saved, version: 2, pets }
+}
 
 const dateKey = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'),
   String(d.getDate()).padStart(2, '0')].join('-')
@@ -27,13 +47,15 @@ export class FamilyProfile {
     try {
       const raw = storage?.getItem(key)
       if (!raw) return
-      const saved: Family = JSON.parse(raw)
-      if (saved.version !== 1 || !validName(saved.owner) || !Array.isArray(saved.pets)) return
-      const pet = saved.pets.find(p => p.id === saved.activePetId)
-      if (!pet || pet.species !== 'shiba' || !validName(pet.name) || !natural(pet.xp)
-        || !Number.isFinite(Date.parse(pet.adopted)) || typeof pet.day !== 'string'
-        || !natural(pet.counts.pet) || !natural(pet.counts.meal) || !natural(pet.counts.play)) return
-      this.data = saved
+      const saved: Family | LegacyFamily = JSON.parse(raw)
+      if ((saved.version !== 1 && saved.version !== 2) || !validName(saved.owner) || !Array.isArray(saved.pets)) return
+      if (!saved.pets.some(p => p.id === saved.activePetId) || !saved.pets.every(p =>
+        p.species === 'shiba' && validName(p.name) && natural(p.xp) && Number.isFinite(Date.parse(p.adopted))
+        && typeof p.day === 'string' && actions.every(a => natural(p.counts[a])))) return
+      const data = saved.version === 1 ? migrate(saved) : saved
+      if (data.pets.some(p => !natural(p.level) || !p.level || p.xp >= xpGoal(p.level))) return
+      this.data = data
+      if (saved.version === 1) this.save()
     } catch { /* A missing or unreadable profile starts at the welcome screen. */ }
   }
 
@@ -46,18 +68,26 @@ export class FamilyProfile {
     return Math.max(1, 1 + Math.floor((Date.parse(dateKey(this.now())) - Date.parse(pet.adopted)) / 86400000))
   }
   get progress() {
-    let xp = this.active?.xp ?? 0
-    // Total XP needed for level n + 1 is 5n² + 10n.
-    const n = Math.floor(Math.sqrt(1 + xp / 5) - 1)
-    xp -= 5 * n * n + 10 * n
-    return { level: n + 1, xp, goal: 15 + n * 10 }
+    const { level = 1, xp = 0 } = this.active ?? {}
+    return { level, xp, goal: xpGoal(level) }
+  }
+
+  get dailyCare() {
+    const pet = this.active
+    const counts = pet && dateKey(this.now()) <= pet.day ? pet.counts : empty()
+    const remaining = actions.reduce((sum, a) => sum + Math.max(0, limits[a] - counts[a]) * points[a], 0)
+    return { remaining, max: dailyMax }
+  }
+
+  get nextUnlock() {
+    return Object.values(unlocks).find(item => item.level > this.progress.level)
   }
 
   adopt(owner: string, name: string) {
     if (this.data || !validName(owner) || !validName(name)) return false
     const day = dateKey(this.now())
-    const pet: Pet = { id: 'shiba-1', name: name.trim(), species: 'shiba', adopted: day, xp: 0, day, counts: empty() }
-    this.data = { version: 1, owner: owner.trim(), activePetId: pet.id, pets: [pet] }
+    const pet: Pet = { id: 'shiba-1', name: name.trim(), species: 'shiba', adopted: day, level: 1, xp: 0, day, counts: empty() }
+    this.data = { version: 2, owner: owner.trim(), activePetId: pet.id, pets: [pet] }
     this.save()
     return true
   }
@@ -80,9 +110,19 @@ export class FamilyProfile {
     }
     if (pet.counts[action] >= limits[action]) return 0
     pet.counts[action]++
-    pet.xp += points[action]
+    return this.addExperience(points[action])
+  }
+
+  addExperience(amount: number) {
+    const pet = this.active
+    if (!pet || !natural(amount) || !amount) return 0
+    pet.xp += amount
+    while (pet.xp >= xpGoal(pet.level)) {
+      pet.xp -= xpGoal(pet.level)
+      pet.level++
+    }
     this.save()
-    return points[action]
+    return amount
   }
 
   private save() {
