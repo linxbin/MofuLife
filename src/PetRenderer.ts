@@ -1,8 +1,8 @@
+import type { FoodStation } from './Feeding'
 import { bowlPosition, foodBowl, type FeedingPose } from './Feeding'
 import type { AssetManager } from './AssetManager'
 import type { PetAnimator } from './PetAnimator'
 import type { PetMovement, Point } from './PetMovement'
-import type { PetNeeds } from './PetNeeds'
 
 export class PetRenderer {
   private ctx: CanvasRenderingContext2D
@@ -14,7 +14,7 @@ export class PetRenderer {
   private radius = 39
 
   constructor(private canvas: HTMLCanvasElement, private assets: AssetManager,
-    private anim: PetAnimator, private pet: PetMovement, private needs: PetNeeds, private feeding: FeedingPose) { this.ctx = canvas.getContext('2d')! }
+    private anim: PetAnimator, private pet: PetMovement, private feeding: FeedingPose) { this.ctx = canvas.getContext('2d')! }
 
   resize(dpr: number) {
     const { width, height } = this.canvas.getBoundingClientRect()
@@ -55,7 +55,7 @@ export class PetRenderer {
     return false
   }
 
-  draw(dt: number, ball?: Point) {
+  draw(dt: number, ball?: Point, station?: FoodStation, snack = false) {
     this.time += dt
     const { ctx, anim, pet } = this
     const { width, height } = pet.bounds
@@ -71,7 +71,8 @@ export class PetRenderer {
       this.direction = dir
     }
     ctx.clearRect(0, 0, width, height)
-    const bowl = this.assets.get(foodBowl.sprite)
+    const amount = station?.level ?? 0
+    const bowl = this.assets.get(foodBowl.sprite + (amount === 1 ? '' : amount ? '-half' : '-empty'))
     const food = bowlPosition(pet.bounds)
     ctx.fillStyle = '#43622c42'
     ctx.beginPath()
@@ -79,22 +80,26 @@ export class PetRenderer {
     ctx.fill()
     ctx.drawImage(bowl.image, food.x - bowl.x * bowl.scale, food.y - bowl.y * bowl.scale,
       bowl.image.width * bowl.scale, bowl.image.height * bowl.scale)
-    if (action !== 'eat') {
-      const meterWidth = 52, meterHeight = 4
-      const meterX = food.x
-      const meterY = food.y + 18
-      ctx.fillStyle = '#fff8dfd9'
-      ctx.beginPath()
-      ctx.roundRect(meterX - meterWidth / 2 - 4, meterY - 13, meterWidth + 8, 26, 8)
-      ctx.fill()
-      ctx.fillStyle = '#61704b'
-      ctx.font = '10px Microsoft YaHei, sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText('饱腹 ' + Math.round(this.needs.satiety) + '%', meterX, meterY - 3)
-      ctx.fillStyle = '#dfd4b2'
-      ctx.fillRect(meterX - meterWidth / 2, meterY + 2, meterWidth, meterHeight)
-      ctx.fillStyle = this.needs.hungry ? '#ce896a' : '#89a65d'
-      ctx.fillRect(meterX - meterWidth / 2, meterY + 2, meterWidth * this.needs.satiety / 100, meterHeight)
+    if (station?.pouring) {
+      for (let i = 0; i < 18; i++) {
+        const t = (station.progress - i * .036) / .38
+        if (t < 0 || t > 1) continue
+        const x = food.x - 15 * (1 - t) + Math.sin(i * 2.4) * (3 + 7 * t)
+        const y = food.y - 19 - 52 * (1 - t * t)
+        ctx.fillStyle = i % 3 ? '#dc8943' : '#f3ba67'
+        ctx.strokeStyle = '#864621'
+        ctx.lineWidth = .8
+        ctx.beginPath()
+        ctx.ellipse(x, y, 2.6, 2, i + t * 5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      }
+    }
+    if (snack && elapsed < 1060) {
+      const bone = this.assets.get('items/toys/bone')
+      const t = Math.min(1, elapsed / 500)
+      ctx.drawImage(bone.image, pet.x + dir * (54 - t * 10) - 13, pet.y - 45 + t * 19,
+        bone.image.width * bone.scale, bone.image.height * bone.scale)
     }
     if (ball) {
       const toy = this.assets.get('items/toys/ball')

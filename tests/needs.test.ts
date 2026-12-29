@@ -49,3 +49,71 @@ test('sleep conserves satiety, active play costs more and drain is independent o
   awake.update(600000, 'run')
   assert.equal(awake.satiety, 0)
 })
+
+test('care cooldown persists and affection has a daily cap independent of mood', () => {
+  const storage = new MemoryStorage()
+  let now = new Date(2026, 11, 31, 22).getTime()
+  const pet = new PetNeeds(storage, () => now)
+  pet.care('pet')
+  const next = new PetNeeds(storage, () => now)
+  next.care('pet')
+  assert.equal(next.feelings.mood, 83)
+  next.care('food')
+  assert.equal(next.feelings.mood, 88)
+  next.care('snack')
+  assert.equal(next.feelings.mood, 100)
+  for (let i = 0; i < 20; i++) next.care('play')
+  assert.equal(next.feelings.save().bond, 25)
+  now += 3 * 3600000
+  next.care('pet')
+  assert.equal(next.feelings.save().bond, 28)
+})
+
+test('absence has five greetings, applies once and preserves long-term affection', () => {
+  for (const [hours, greeting] of [[0.1,'look'],[0.5,'wag'],[6,'run'],[24,'jump'],[72,'cuddle'],[720,'cuddle']] as const) {
+    let now = 0
+    const storage = new MemoryStorage()
+    const pet = new PetNeeds(storage, () => now)
+    pet.care('pet')
+    pet.leave()
+    now += hours * 3600000
+    pet.leave()
+    const restored = new PetNeeds(storage, () => now)
+    assert.equal(restored.reunion, greeting)
+    assert.equal(restored.feelings.save().bond, 3)
+    assert(restored.satiety >= 60)
+    assert(restored.feelings.mood > 55)
+    assert.equal(pet.resume(), hours < 0.5 ? undefined : greeting)
+    assert.equal(pet.resume(), undefined)
+    assert.equal(pet.feelings.mood, restored.feelings.mood)
+    assert.equal(new PetNeeds(storage, () => now).feelings.mood, restored.feelings.mood)
+  }
+})
+
+test('hunger and sleep have distinct effects on mood', () => {
+  const pet = new PetNeeds()
+  pet.satiety = 0
+  pet.update(3600000)
+  assert(pet.feelings.subdued)
+  pet.feed()
+  pet.update(300000, 'sleep')
+  assert.equal(pet.feelings.emotion, '开心')
+})
+
+test('bond stages survive reloads, even when the calendar rolls back', () => {
+  const storage = new MemoryStorage()
+  let day = 1
+  const now = () => new Date(2026, 0, day, 12).getTime()
+  const pet = new PetNeeds(storage, now)
+  for (; day <= 40; day++) {
+    for (let i = 0; i < 5; i++) pet.care('play')
+    if (day === 4) assert.equal(pet.feelings.relation, '渐渐熟悉')
+    if (day === 12) assert.equal(pet.feelings.relation, '好朋友')
+    if (day === 24) assert.equal(pet.feelings.relation, '形影不离')
+  }
+  day = 1
+  const restored = new PetNeeds(storage, now)
+  restored.care('snack')
+  assert.equal(restored.feelings.relation, '家人')
+  assert.equal(restored.feelings.save().bond, 1000)
+})

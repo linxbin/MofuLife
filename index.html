@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#a8c87c" />
-    <meta name="description" content="在风吹过的草地上，和柴犬团子待一会儿。" />
+    <meta name="description" content="在风吹过的草地上，和柴犬待一会儿。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23749454'/%3E%3Ctext x='6' y='24' fill='white' font-size='22'%3E%E2%99%A1%3C/text%3E%3C/svg%3E" />
-    <title>和团子在草地上</title>
+    <title>和小柴犬在草地上</title>
   </head>
   <body>
-    <main class="scene" aria-label="草地上的柴犬团子">
-      <canvas aria-label="柴犬团子。点击团子互动，点击草地让它跑过去，点击食盆喂食"></canvas>
+    <main class="scene" aria-label="草地上的柴犬">
+      <canvas aria-label="柴犬。点击小柴犬互动，点击草地让它跑过去，点击食盆添粮"></canvas>
       <div id="note" class="pet-speech" role="status" aria-live="polite"></div>
       <div id="wallet" hidden>
         <span class="purse" aria-label="金币"><i class="coin"></i><b class="balance"></b></span>
@@ -34,7 +34,7 @@
         </button>
       </div>
       <div id="notice" role="status"></div>
-      <dialog aria-label="商店和背包">
+      <dialog id="inventory" aria-label="商店和背包">
         <header>
           <button id="shop-tab">商店</button>
           <button id="bag-tab">背包</button>
@@ -43,6 +43,62 @@
         </header>
         <div id="goods"></div>
         <div id="feedback" role="status"></div>
+      </dialog>
+      <button id="companion" hidden>
+        <span class="portrait"></span>
+        <span class="identity"><span><b id="pet-name"></b><b id="rank"></b></span><progress id="growth" aria-label="成长进度"></progress></span>
+        <small id="signal"></small>
+      </button>
+      <div id="gain" role="status"></div>
+      <dialog id="family" aria-label="我的伙伴">
+        <button id="dismiss" aria-label="关闭档案" hidden>×</button>
+        <form id="welcome">
+          <div class="eyebrow">Mofu Life</div>
+          <h1 id="hello">欢迎来到小院</h1>
+          <p id="intro">草地上的小家伙在等你。怎么称呼你呢？</p>
+          <input id="owner" aria-label="你的昵称" placeholder="你的昵称" maxlength="12" autocomplete="nickname" required pattern=".*\S.*">
+          <button class="primary">认识小柴犬</button>
+        </form>
+        <form id="adoption" hidden>
+          <div class="eyebrow">初次见面 · 柴犬</div>
+          <h1 id="meet"></h1>
+          <p>这只小柴犬爱晒太阳，也爱追球。<br>想给它起个什么名字？</p>
+          <div class="naming"><input id="nickname" aria-label="柴犬名字" value="小柴犬" maxlength="12" required pattern=".*\S.*"><button type="button" id="random">换一个</button></div>
+          <button class="primary" id="adopt">确认领养</button>
+          <button type="button" id="back">修改昵称</button>
+        </form>
+        <section id="certificate" hidden>
+          <div class="eyebrow">Mofu Life</div>
+          <h1>领养纪念卡</h1>
+          <p id="record"></p>
+          <p id="since"></p>
+          <button id="home" class="primary">一起回家</button>
+        </section>
+        <section id="details" hidden>
+          <div class="eyebrow">我的伙伴</div>
+          <span class="portrait"></span>
+          <h1><span id="full-name"></span> <button id="edit">改名</button></h1>
+          <p id="days"></p>
+          <div class="feelings">
+            <span><span id="hearts" aria-hidden="true"></span><b id="relation"></b></span>
+            <span>心情 <b id="emotion"></b></span>
+          </div>
+          <div class="stat">经验值 <progress id="xp" aria-label="经验值"></progress><b id="xp-value"></b></div>
+          <div class="stat">饱腹度 <progress id="satiety" max="100" aria-label="饱腹度"></progress><b id="satiety-value"></b></div>
+          <div class="stat">精力 <progress id="energy" max="100" aria-label="精力"></progress><b id="energy-value"></b></div>
+          <p id="tip"></p>
+          <button id="memory" class="primary">领养纪念卡</button>
+        </section>
+        <form id="rename" hidden>
+          <h1>给伙伴改名</h1>
+          <input id="new-name" aria-label="新名字" maxlength="12" required pattern=".*\S.*">
+          <button class="primary">保存名字</button>
+          <button type="button" id="cancel-edit">取消</button>
+        </form>
+      </dialog>
+      <dialog id="portion" aria-label="给食盆添粮">
+        <span id="portion-info"></span>
+        <button id="refill"></button>
       </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>

@@ -86,3 +86,8 @@ dialog.closing::backdrop { animation: fade-out .15s ease-in forwards }
   button:enabled:is(:hover,:active), #wallet button:enabled:hover svg { transform: none }
   dialog[open], dialog[open]::backdrop, #notice:not(:empty) { animation: none }
 }
+
+#portion { margin: 0; width: 154px; padding: 10px 12px; border-radius: 21px; overflow: visible; text-align: center; font-size: 13px; transform-origin: var(--tip) bottom; box-shadow: 0 3px #c79c61, 0 6px 18px #5541194a }
+#portion::backdrop { background: transparent; backdrop-filter: none }
+#portion::after { content: ''; position: absolute; left: var(--tip); bottom: -8px; width: 12px; height: 12px; background: #fff6dd; transform: translateX(-50%) rotate(45deg); box-shadow: 2px 2px #c79c61 }
+#refill { display: block; width: 100%; min-height: 42px; background: #698745; color: #fffdf0; border-radius: 14px; box-shadow: inset 0 -3px #506e34; font-size: 14px; margin-top: 7px }

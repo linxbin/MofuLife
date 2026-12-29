@@ -1,3 +1,5 @@
+import type { Player } from './Player'
+import type { PetNeeds } from './PetNeeds'
 import { clamp, type Bounds, type Point } from './PetMovement'
 
 export const foodBowl = { sprite: 'items/bowls/food-bowl', width: 44 }
@@ -17,4 +19,54 @@ export interface FeedingPose {
 
 export const shibaFeeding: FeedingPose = {
   approach: { x: -46, y: -4 },
+}
+
+export const pourTime = 720
+
+// Quantities are measured in full portions. Only the visual level changes mid-pour.
+export class FoodStation {
+  private elapsed = 0
+  pouring = false
+  constructor(readonly player: Player, private needs: PetNeeds, private onMeal: () => void) {}
+
+  get progress() { return this.pouring ? this.elapsed / pourTime : 0 }
+  get level() {
+    if (this.pouring && this.progress >= .5 && !this.player.bowl) return .5
+    return this.player.bowl
+  }
+  get bites() {
+    if (this.pouring || this.needs.satiety > 85) return 0
+    return Math.min(this.player.bowl * 2, this.needs.satiety <= 70 ? 2 : 1)
+  }
+
+  startPour() {
+    if (this.pouring || !this.player.refillAmount) return false
+    this.elapsed = 0
+    this.pouring = true
+    return true
+  }
+
+  update(dt: number) {
+    if (!this.pouring) return false
+    this.elapsed += dt
+    if (this.elapsed < pourTime) return false
+    this.pouring = false
+    return this.player.refill()
+  }
+
+  bite(first: boolean) {
+    if (!this.bites || !this.player.takeBite(amount => this.needs.feed(amount))) return false
+    if (first) {
+      this.needs.care('food')
+      this.onMeal()
+    }
+    return true
+  }
+
+  snack() {
+    if (!this.player.finishMeal('snack', amount => this.needs.feed(amount))) return false
+    this.needs.care('snack')
+    this.onMeal()
+    return true
+  }
 }

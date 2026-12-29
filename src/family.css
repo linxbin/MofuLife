@@ -1,0 +1,66 @@
+#companion, #gain { position: absolute; left: 14px; z-index: 3; background: #fff8e4; border: 2px solid #fffef1; border-radius: 28px; box-shadow: 0 3px #94612e54, 0 5px 14px #52412a26 }
+#companion:not([hidden]) { display: flex; align-items: center; gap: 8px; top: max(14px, env(safe-area-inset-top)); padding: 3px 14px 3px 4px; color: #69462b }
+.portrait { display: block; border-radius: 50%; background: #f8de9e url('/shiba/idle/0.png') 49% 3px / 125% auto no-repeat; width: 42px; height: 42px; box-shadow: inset 0 1px 3px #ae773447 }
+.identity { display: grid; gap: 4px; min-width: 78px }
+.identity > span { display: flex; align-items: baseline; justify-content: space-between; gap: 7px }
+#pet-name { font-size: 15px; max-width: min(23vw,104px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#rank { font-size: 13px; color: #946138; white-space: nowrap }
+progress { display: block; appearance: none; width: 100%; height: 6px; overflow: hidden; border-radius: 9px; border: none; background: #eadbbb }
+progress::-webkit-progress-bar { background: transparent }
+progress::-webkit-progress-value { background: #89a958; border-radius: 9px; transition: width .26s }
+#signal { position: absolute; top: 44px; left: 7px; background: #b35b37; border-radius: 12px; padding: 2px 9px; color: white; font-size: 12px }
+#gain { pointer-events: none; top: calc(max(14px, env(safe-area-inset-top)) + 55px); left: 72px; padding: 3px 10px; color: #567338; font-weight: 700; font-size: 14px }
+#signal:empty, #gain:empty { display: none }
+#wallet { left: auto; right: 14px }
+#wallet .purse { position: absolute; top: 56px; right: 0; margin-right: 0; font-size: 16px; padding: 3px 12px 3px 4px }
+#notice { top: calc(max(16px, env(safe-area-inset-top)) + 104px) }
+#family { text-align: center; width: min(340px,91vw); padding: 24px 22px; overflow-wrap: anywhere; color: #65472c; max-height: 90dvh }
+#family.intro { margin: clamp(18px,14svh,154px) auto auto; background: #fff7e3f7; box-shadow: 0 4px #c39759,0 12px 38px #67462538 }
+#family.intro::backdrop { backdrop-filter: none; background: #455a3612 }
+#family h1 { font: bold 24px/1.4 'Microsoft YaHei', sans-serif; margin: 7px 0 12px }
+#family p { line-height: 1.7; font-size: 14px; margin: 10px auto 16px }
+#family .eyebrow { color: #647f43; font-weight: 700; letter-spacing: .08em; font-size: 15px }
+#family .eyebrow::before, #family .eyebrow::after { content: '✿'; color: #d7a045; margin: 0 9px }
+#family input { min-width: 0; width: 100%; height: 46px; border: 1.5px solid #deb982; border-radius: 14px; color: inherit; background: #fffef7; padding: 0 14px; font-size: 16px; text-align: center; user-select: text; -webkit-user-select: text }
+#family input:focus { outline: 2px solid #91ac67; outline-offset: 1px }
+#family .primary { width: 100%; background: #6a8845; color: white; margin-top: 14px; border-radius: 16px; min-height: 46px; box-shadow: inset 0 -3px #4f6a33; font-size: 16px }
+#family .primary:active { box-shadow: inset 0 2px #4f6a33 }
+#family button:not(.primary) { min-height: 38px; padding: 0 9px; color: #79603f; font-size: 14px }
+#family .naming { display: flex; align-items: center; gap: 10px }
+#family #random { flex-shrink: 0; background: #f8de9e; border-radius: 12px }
+#family #dismiss { position: absolute; top: 8px; right: 8px; font: 25px/1 sans-serif; width: 40px }
+#details .portrait { width: 76px; height: 76px; margin: 15px auto 6px; background-size: 73px; background-position: 50% 4px; border: 2px solid #fff; box-shadow: 0 0 0 3px #edcb8a }
+#family #edit { min-height: 32px; padding: 0 9px; background: #f7e3b9; border-radius: 12px; vertical-align: middle; font-size: 12px }
+#family #days, #family #since { color: #766047 }
+#family #tip { color: #627744; margin-bottom: 0; font-size: 13px }
+.stat { display: grid; align-items: center; grid-template-columns: 52px 1fr 58px; text-align: left; gap: 5px; font-size: 14px; margin: 15px 0 }
+.stat b { text-align: right }
+.stat progress { height: 10px }
+#satiety::-webkit-progress-value { background: #e6a24d }
+#energy::-webkit-progress-value { background: #65a8a0 }
+#certificate #record { padding: 18px 12px; background: #fffdf4; border: 1px dashed #d4ac69; border-radius: 15px; font-size: 16px }
+@media (max-width: 370px) {
+  #companion { left: 8px; gap: 5px }
+  #wallet { right: 8px }
+  #family { padding: 20px 16px 15px }
+  #pet-name { max-width: 19vw }
+}
+@media (max-height: 680px) {
+  #family.intro { margin-top: 3svh; max-height: 94dvh; padding-block: 14px }
+  #family h1 { font-size: 21px; margin: 5px 0 }
+  #family p { margin: 6px auto 10px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #gain:not(:empty) { animation: arrival .22s ease-out }
+  #family form, #family section { animation: arrival .2s ease-out }
+}
+.feelings { display: flex; align-items: center; justify-content: space-around; background: #fffdf5; border: 1px dashed #e4c69a; border-radius: 16px; padding: 10px 0; font-size: 14px }
+.feelings > span { display: grid; gap: 3px; flex: 1; line-height: 21px }
+.feelings > span + span { border-left: 1px solid #eadbbb }
+#hearts { font: 18px/21px 'Segoe UI Symbol', sans-serif; color: #c96550; letter-spacing: 2px }
+#emotion { color: #627744 }
+@media (max-height: 620px) {
+  #details .portrait { width: 58px; height: 58px; margin-top: 9px; background-size: 60px }
+  #details .stat { margin: 12px 0 }
+  #details .feelings { padding: 6px 0 }
+}

@@ -1,9 +1,12 @@
 import './style.css'
+import './family.css'
+import { FamilyProfile } from './FamilyProfile'
+import { setupFamily } from './FamilyUI'
 import { Player } from './Player'
 import { setupInventory } from './Inventory'
-import { shibaFeeding } from './Feeding'
+import { bowlPosition, FoodStation, shibaFeeding } from './Feeding'
 import { AssetManager } from './AssetManager'
-import { PetAnimator } from './PetAnimator'
+import { PetAnimator, Priority } from './PetAnimator'
 import { PetMovement } from './PetMovement'
 import { PetRenderer } from './PetRenderer'
 import { PetBehavior } from './PetBehavior'
@@ -15,10 +18,16 @@ const canvas = document.querySelector('canvas')!
 const assets = new AssetManager()
 let storage: Storage | undefined
 try { storage = window.localStorage } catch { storage = undefined }
-const needs = new PetNeeds(storage)
+const family = new FamilyProfile(storage)
+let returning = false
+try { returning = !!(storage?.getItem('mofu-life.player.v1') || storage?.getItem('mofu-life.pet-needs.v1')) } catch { /* offline session */ }
+const needs = new PetNeeds(storage, Date.now, family.active?.id)
+let ui: ReturnType<typeof setupFamily>
+let playing = false
+let updateIn = 0
 const anim = new PetAnimator()
 const pet = new PetMovement()
-const renderer = new PetRenderer(canvas, assets, anim, pet, needs, shibaFeeding)
+const renderer = new PetRenderer(canvas, assets, anim, pet, shibaFeeding)
 const note = document.querySelector<HTMLElement>('#note')!
 const say = (text: string, kind = 'note') => {
   note.className = 'pet-speech ' + kind + ' visible'
@@ -26,31 +35,72 @@ const say = (text: string, kind = 'note') => {
   clearTimeout((say as typeof say & { timer?: number }).timer)
   ;(say as typeof say & { timer?: number }).timer = window.setTimeout(() => note.classList.remove('visible'), 3100)
 }
-const behavior = new PetBehavior(anim, pet, needs, say, () => renderer.foodApproachPoint())
+const player = new Player(storage)
+let inventory: ReturnType<typeof setupInventory>
+const station = new FoodStation(player, needs, () => {
+  ui.reward('meal')
+  inventory.refresh()
+})
+const behavior = new PetBehavior(anim, pet, needs, say, () => renderer.foodApproachPoint(), () => ui.reward('pet'), station)
 const game = new Game({
   requestFrame: cb => requestAnimationFrame(cb),
   cancelFrame: id => cancelAnimationFrame(id),
 }, dt => {
   anim.update(dt)
+  if (!playing) {
+    if (anim.finished) anim.replace('idle', Priority.Idle)
+    else if (anim.action === 'idle' && anim.actionElapsed > 3000) anim.replace('blink', Priority.Auto)
+    renderer.draw(dt)
+    return
+  }
   needs.update(dt, anim.action)
+  updateIn -= dt
+  if (updateIn <= 0) {
+    ui.update()
+    updateIn = 350
+  }
   pet.update(dt)
+  const pouring = station.pouring
   behavior.update()
-  renderer.draw(dt, behavior.ballTarget)
+  if (pouring && !station.pouring) inventory.refresh()
+  renderer.draw(dt, behavior.ballTarget, station, behavior.handFeeding)
   const halfBubble = note.offsetWidth / 2
   const center = Math.max(halfBubble + 12, Math.min(canvas.clientWidth - halfBubble - 12, pet.x))
   note.style.left = center + 'px'
   note.style.setProperty('--tail', Math.max(24, Math.min(halfBubble * 2 - 34, halfBubble + pet.x - center - 5)) + 'px')
   note.style.top = Math.max(54, pet.y - 119) + 'px'
 }, () => {})
-window.addEventListener('pagehide', () => needs.save())
+function leave() {
+  game.pause()
+  if (playing) needs.leave()
+}
+
+function resume() {
+  if (document.hidden) return
+  if (playing) {
+    const greeting = needs.resume()
+    if (greeting) behavior.reunite(greeting, family.owner!)
+    ui.update()
+  }
+  game.start()
+}
 
 async function start() {
   await assets.load()
-  const feed = setupInventory(new Player(storage), needs, behavior, () => renderer.foodApproachPoint())
-  new PetInteraction(canvas, renderer, behavior, feed)
+  renderer.resize(Math.min(devicePixelRatio, 3))
+  ui = setupFamily(family, needs, returning, () => anim.replace('happy', Priority.User), first => {
+    playing = true
+    inventory = setupInventory(player, behavior, () => bowlPosition(pet.bounds),
+      () => family.active!.name, action => ui.reward(action))
+    new PetInteraction(canvas, renderer, behavior, inventory.chooseFood)
+    if (first) {
+      behavior.welcome()
+      say(family.owner + '，以后就叫我' + family.active!.name + '啦！', 'heart')
+    } else behavior.reunite(needs.reunion, family.owner!)
+  })
   if (import.meta.env.DEV) {
     window.addEventListener('keydown', event => {
-      if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (!playing || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input,textarea,select'))) return
       switch (event.code) {
         case 'KeyH': needs.satiety = 20; break
@@ -66,13 +116,16 @@ async function start() {
     renderer.resize(Math.min(devicePixelRatio, 3))
     behavior.realignMeal(renderer.foodApproachPoint())
   }
-  resize()
   new ResizeObserver(resize).observe(canvas)
   let resizeTimer: ReturnType<typeof setTimeout>
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer)
     resizeTimer = setTimeout(resize, 130)
   })
-  game.start()
+  document.addEventListener('visibilitychange', () => document.hidden ? leave() : resume())
+  window.addEventListener('pagehide', leave)
+  window.addEventListener('pageshow', resume)
+  if (document.hidden) leave()
+  else game.start()
 }
 void start()

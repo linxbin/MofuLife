@@ -14,6 +14,7 @@ export class PetAnimator {
   private frameTime = 0
   previous?: string
   private fadeMs = 0
+  get frameIndex() { return this.index }
   get frame() { return clips[this.action].frames[this.index] }
   get blend() { return this.fadeMs ? Math.min(1, this.frameTime / this.fadeMs) : 1 }
 

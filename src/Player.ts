@@ -6,7 +6,6 @@ export const items = {
   ball: { name: '玩具球', price: 80, image: 'toys/ball' },
 }
 export type Item = keyof typeof items
-export type Food = Exclude<Item, 'ball'>
 export const catalog = Object.keys(items) as Item[]
 export const daily = { coins: 30, food: 3, plays: 3, reward: 10 }
 
@@ -14,6 +13,7 @@ const key = 'mofu-life.player.v1'
 type Save = {
   version: 1
   coins: number
+  bowl?: number
   bag: Record<Item, number>
   day: number
   plays: number
@@ -32,10 +32,32 @@ export class Player {
       if (!raw) return
       const saved: Save = JSON.parse(raw)
       if (saved?.version === 1 && count(saved.coins) && count(saved.day) && count(saved.plays)
-        && saved.plays <= daily.plays && catalog.every(id => count(saved.bag?.[id])) && saved.bag.ball <= 1) {
+        && saved.plays <= daily.plays && typeof saved.bag?.food === 'number' && count(saved.bag.food * 2)
+        && count(saved.bag.snack) && count(saved.bag.ball) && saved.bag.ball <= 1) {
         this.data = saved
+        if (saved.bowl !== 0.5 && saved.bowl !== 1) this.data.bowl = 0
       }
     } catch { /* Keep the starting balance when storage is unavailable or invalid. */ }
+  }
+
+  // Bag and bowl share the same unit: one portion fills a whole bowl.
+  get bowl() { return this.data.bowl ?? 0 }
+  get refillAmount() { return Math.min(1 - this.bowl, this.quantity('food')) }
+
+  refill() {
+    const amount = this.refillAmount
+    if (!amount) return false
+    this.data.bag.food -= amount
+    this.data.bowl = this.bowl + amount
+    this.save()
+    return true
+  }
+
+  takeBite(feed: (amount: number) => boolean) {
+    if (!this.bowl || !feed(items.food.satiety / 2)) return false
+    this.data.bowl = this.bowl - 0.5
+    this.save()
+    return true
   }
 
   get coins() { return this.data.coins }
@@ -61,7 +83,7 @@ export class Player {
     return true
   }
 
-  finishMeal(id: Food, feed: (amount: number) => boolean) {
+  finishMeal(id: 'snack', feed: (amount: number) => boolean) {
     if (!this.quantity(id) || !feed(items[id].satiety)) return false
     this.data.bag[id]--
     this.save()

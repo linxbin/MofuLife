@@ -1,13 +1,13 @@
-import { catalog, daily, items, type Food, type Item, type Player } from './Player'
+import { catalog, daily, items, type Item, type Player } from './Player'
 import type { PetBehavior } from './PetBehavior'
-import type { PetNeeds } from './PetNeeds'
 import type { Point } from './PetMovement'
 
 const element = (id: string) => document.getElementById(id)!
 type Page = 'shop' | 'bag'
 
-export function setupInventory(player: Player, needs: PetNeeds, behavior: PetBehavior, bowl: () => Point) {
-  const dialog = document.querySelector('dialog')!
+export function setupInventory(player: Player, behavior: PetBehavior, bowl: () => Point,
+  petName: () => string, reward: (action: 'meal' | 'play') => void) {
+  const dialog = document.querySelector<HTMLDialogElement>('#inventory')!
   const balances = document.querySelectorAll<HTMLElement>('.balance')
   const feedback = element('feedback')
   let page: Page = 'shop'
@@ -111,11 +111,12 @@ export function setupInventory(player: Player, needs: PetNeeds, behavior: PetBeh
       const owned = buying && id === 'ball' && count > 0
       const effect = 'satiety' in item ? '饱腹 +' + item.satiety : '可反复使用'
       info.textContent = effect + ' · ' + count + (id === 'ball' ? ' 个' : ' 份')
+      if (id === 'snack') info.append(document.createElement('br'), '让伙伴更开心')
       const price = buying && !owned
       button.classList.toggle('price', price)
       button.disabled = owned
       button.classList.toggle('short', price && player.coins < item.price)
-      const label = owned ? '已拥有' : !count ? '去购买' : id === 'ball' ? '玩球' : '喂食'
+      const label = owned ? '已拥有' : !count ? '去购买' : id === 'ball' ? '玩球' : id === 'food' ? '添粮' : '喂零食'
       button.innerHTML = price ? '<i class="coin"></i>' + item.price : label
       button.setAttribute('aria-label', price ? `购买${item.name}，${item.price} 金币` : label + ' ' + item.name)
     }
@@ -141,18 +142,42 @@ export function setupInventory(player: Player, needs: PetNeeds, behavior: PetBeh
     render(message)
   }
 
-  function feed(id: Food) {
-    if (behavior.busy) return
-    if (!player.quantity(id)) {
-      open('shop', items[id].name + '用完啦，买一份补上吧。')
-      return
-    }
-    behavior.feed(bowl(), () => {
-      const ate = player.finishMeal(id, amount => needs.feed(amount))
-      render()
-      return ate
-    })
+  const picker = element('portion') as HTMLDialogElement
+  const refill = element('refill')
+  function positionPicker() {
+    const point = bowl()
+    const center = point.x
+    const left = Math.min(innerWidth - picker.offsetWidth - 8, Math.max(8, center - picker.offsetWidth / 2))
+    picker.style.left = left + 'px'
+    picker.style.top = Math.max(8, point.y - picker.offsetHeight - 38) + 'px'
+    picker.style.setProperty('--tip', center - left + 'px')
   }
+  function chooseFood() {
+    if (behavior.busy) return notify('等' + petName() + '忙完再来吧。')
+    if (player.bowl === 1) return notify('食盆已经满啦')
+    element('portion-info').textContent = (player.bowl ? '还剩半盆' : '空食盆') + ' · 狗粮 ' + player.quantity('food') + ' 份'
+    refill.textContent = player.refillAmount ? '添粮 ' + player.refillAmount + ' 份' : '去买狗粮'
+    picker.showModal()
+    positionPicker()
+  }
+  refill.onclick = () => {
+    picker.close()
+    if (!player.quantity('food')) open('shop', '狗粮用完啦，买一份补上吧。')
+    else behavior.startPour()
+  }
+  // The tap that opens the picker can still dispatch a synthetic click on touchscreens.
+  let outsidePointer: number | undefined
+  picker.onpointerdown = event => {
+    const rect = picker.getBoundingClientRect()
+    const outside = event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom
+    outsidePointer = outside ? event.pointerId : undefined
+  }
+  picker.onpointerup = event => {
+    if (event.pointerId === outsidePointer) picker.close()
+    outsidePointer = undefined
+  }
+  window.addEventListener('resize', () => { if (picker.open) requestAnimationFrame(positionPicker) })
 
   function select(id: Item) {
     const item = items[id]
@@ -164,19 +189,25 @@ export function setupInventory(player: Player, needs: PetNeeds, behavior: PetBeh
         motion(row.info, [{ color: '#42832a', scale: '1.08' }, { scale: '1' }], 350)
       } else if (player.coins < item.price) {
         render(`还差 ${item.price - player.coins} 金币，` + (player.quantity('ball') && player.playsLeft
-          ? '去背包陪团子玩球吧' : '明天再来领金币吧'))
+          ? '去背包陪' + petName() + '玩球吧' : '明天再来领金币吧'))
         motion(dialog.querySelector('.purse')!, [0, -4, 4, -3, 2, 0].map(x => ({ translate: x + 'px' })), 270)
       }
       motion(feedback, [{ opacity: .4, translate: '0 4px' }, { opacity: 1, translate: '0' }], 170)
       return
     }
+    if (id === 'food' && player.bowl === 1) return render('食盆已经满啦')
     if (!player.quantity(id)) return open('shop', '点击价格购买' + item.name)
-    if (behavior.busy) return render('等团子忙完再来吧。')
+    if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
-    if (id !== 'ball') return feed(id)
+    if (id === 'food') {
+      behavior.startPour()
+      return
+    }
+    if (id === 'snack') return behavior.offerSnack()
     behavior.playBall(() => {
+      reward('play')
       const earned = player.finishPlay()
-      const message = earned ? '陪团子玩球  +' + daily.reward + ' 金币' : '今天的玩球奖励已经领完啦'
+      const message = earned ? '陪' + petName() + '玩球  +' + daily.reward + ' 金币' : '今天的玩球奖励已经领完啦'
       if (!dialog.open) notify(message)
       render(message)
     })
@@ -206,5 +237,5 @@ export function setupInventory(player: Player, needs: PetNeeds, behavior: PetBeh
   render()
   document.addEventListener('visibilitychange', visit)
   window.setInterval(visit, 30000)
-  return () => feed('food')
+  return { chooseFood, refresh: () => render() }
 }

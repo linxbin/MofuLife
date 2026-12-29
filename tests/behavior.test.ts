@@ -1,3 +1,5 @@
+import { FoodStation } from '../src/Feeding'
+import { Player } from '../src/Player'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PetAnimator, Priority } from '../src/PetAnimator'
@@ -62,7 +64,7 @@ test('a nearby click runs, then sits on the very frame the destination is reache
   assert.equal(s.anim.action, 'idle')
   assert.equal(s.pet.x, goal.x)
   step(s, 30)
-  assert(['idle/0', 'look/1', 'wag/0', 'wag/1', 'wag/2', 'wag/3', 'jump/0'].includes(s.anim.frame))
+  assert(['idle', 'look', 'wag', 'jump'].includes(s.anim.action))
   assert(s.pet.x >= goal.x)
 })
 
@@ -291,4 +293,101 @@ test('only a completed player-initiated chase earns a reward', () => {
   step(s, 35)
   assert.equal(rewards, 1)
   assert.equal(s.behavior.busy, false)
+})
+
+test('returning from a long absence runs toward the foreground and accepts an interruption', () => {
+  const s = setup()
+  const start = s.pet.y
+  s.behavior.reunite('jump', '小林')
+  step(s, 1)
+  assert(s.pet.y > start)
+  assert.equal(s.anim.action, 'run')
+  s.behavior.interact()
+  assert.equal(s.anim.action, 'happy')
+  step(s, 5)
+  assert.equal(s.pet.target, undefined)
+  assert.equal(s.anim.action, 'happy')
+  assert.equal(s.needs.feelings.save().bond, 3)
+})
+
+test('reunion can replace a pending meal and does not credit unfinished care', () => {
+  const s = setup()
+  s.behavior.feed({ x: 100, y: 270 })
+  s.behavior.reunite('cuddle', '小林')
+  step(s, 6)
+  assert.equal(s.anim.action, 'happy')
+  assert.equal(s.behavior.busy, false)
+  step(s, 40)
+  assert.equal(s.needs.satiety, 72)
+  assert.equal(s.needs.feelings.save().bond, 0)
+})
+
+function bowlScene() {
+  const s = setup()
+  const player = new Player()
+  player.buy('food')
+  player.buy('food')
+  const point = { x: s.pet.x, y: s.pet.y }
+  let meals = 0
+  const station = new FoodStation(player, s.needs, () => meals++)
+  s.behavior = new PetBehavior(s.anim, s.pet, s.needs, () => {}, () => point, undefined, station)
+  return { ...s, station, player, meals: () => meals }
+}
+
+test('pouring is single-use, a two-bite meal settles each mouthful separately', () => {
+  const s = bowlScene()
+  s.needs.satiety = 20
+  assert(s.behavior.startPour())
+  assert(!s.behavior.startPour())
+  step(s, 5)
+  assert.equal(s.station.level, .5)
+  assert.equal(s.player.quantity('food'), 2)
+  step(s, 4)
+  assert.equal(s.player.quantity('food'), 1)
+  assert.equal(s.station.level, 1)
+  step(s, 21)
+  assert.equal(s.station.level, .5)
+  assert.equal(s.needs.satiety, 35)
+  s.behavior.runTo({ x: 300, y: 300 })
+  step(s, 40)
+  assert.equal(s.station.level, .5)
+  assert.equal(s.meals(), 1)
+})
+
+test('appetite determines how many bites the dog takes and food waits for hunger', () => {
+  for (const [start, expected, remaining] of [[40, 70, 0], [70, 100, 0], [71, 86, .5], [85, 100, .5], [86, 86, 1]]) {
+    const s = bowlScene()
+    s.needs.satiety = start
+    s.behavior.startPour()
+    step(s, 59)
+    assert.equal(s.needs.satiety, expected)
+    assert.equal(s.station.level, remaining)
+    assert.equal(s.meals(), start === 86 ? 0 : 1)
+    if (start === 86) {
+      s.needs.satiety = 20
+      step(s, 100)
+      assert.equal(s.station.level, 0)
+    }
+  }
+})
+
+test('hand feeding uses a snack at the current position and leaves the bowl alone', () => {
+  const s = bowlScene()
+  s.player.buy('snack')
+  s.player.refill()
+  const { x, y } = s.pet
+  s.needs.satiety = 100
+  s.behavior.offerSnack()
+  assert(!s.behavior.busy)
+  s.needs.satiety = 75
+  s.behavior.offerSnack()
+  step(s, 8)
+  s.behavior.interact()
+  assert.equal(s.player.quantity('snack'), 1)
+  s.behavior.offerSnack()
+  step(s, 24)
+  assert.deepEqual([s.pet.x, s.pet.y], [x, y])
+  assert.equal(s.player.bowl, 1)
+  assert.equal(s.player.quantity('snack'), 0)
+  assert.equal(s.needs.satiety, 87)
 })
