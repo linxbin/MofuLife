@@ -141,7 +141,7 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
 
   return {
     update,
-    reward(action: 'pet' | 'meal' | 'play' | number) {
+    reward(action: 'pet' | 'meal' | 'play' | number, showGain = true) {
       const before = family.progress.level
       const next = family.nextUnlock
       const added = typeof action === 'number' ? family.addExperience(action) : family.reward(action)
@@ -149,10 +149,11 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
       refresh()
       const { level } = family.progress
       const unlock = next?.level === level ? ' · 解锁' + next.name : ''
-      el('gain').textContent = level > before ? 'Lv.' + level + (unlock || ' 升级啦！') : '经验 +' + added
+      const promotion = level > before ? 'Lv.' + level + (unlock || ' 升级啦！') : ''
       clearTimeout(timer)
-      timer = window.setTimeout(() => { el('gain').textContent = '' }, unlock ? 3500 : 2200)
-      return level > before ? el('gain').textContent : ''
+      el('gain').textContent = showGain ? promotion || '经验 +' + added : ''
+      if (showGain) timer = window.setTimeout(() => { el('gain').textContent = '' }, unlock ? 3500 : 2200)
+      return promotion
     },
   }
 }

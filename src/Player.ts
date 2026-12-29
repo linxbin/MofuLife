@@ -1,7 +1,7 @@
 import type { StoragePort } from './PetNeeds'
 import { unlocks } from './FamilyProfile'
 import { meadow, type Trail } from './Adventure'
-import { crops, land, restoreFarm, retiredCropCredit, type Farm, type Crop } from './Farm'
+import { adjacent, crops, land, restoreFarm, retiredCropCredit, type Farm, type Crop } from './Farm'
 
 export const items = {
   food: { name: '普通狗粮', price: 5, satiety: 15, image: 'bowls/food-bowl' },
@@ -71,6 +71,7 @@ export class Player {
         this.data = saved
         const oldPlots = saved.farm?.version === undefined && Array.isArray(saved.farm?.plots) ? saved.farm.plots.length : 0
         if (oldPlots === 3 || oldPlots === 4) saved.coins += oldPlots === 3 ? 40 : 120
+        const oldFarm = saved.farm?.version !== 3
         const farm = restoreFarm(saved.farm)
         const credit = retiredCropCredit(saved.farm, farm)
         if (Number.isSafeInteger(saved.coins + credit)) saved.coins += credit
@@ -89,7 +90,7 @@ export class Player {
           this.data.stamp = { day: paid ? saved.day : 0, step: paid ? 1 : 0, bonus: paid && this.dailySnack }
           this.save()
         }
-        if (oldFood || oldPlots || credit) this.save()
+        if (oldFood || oldFarm || credit) this.save()
       }
     } catch { /* Keep the starting balance when storage is unavailable or invalid. */ }
   }
@@ -120,33 +121,48 @@ export class Player {
   get plots(): readonly (Farm['plots'][number])[] { return this.data.farm.plots }
   harvestCount(id: Crop) { return this.data.farm.produce[id] ?? 0 }
 
-  get expansion() { return land.find(tier => tier.size > this.plots.length) }
+  ownsPlot(index: number) { return this.data.farm.owned[index] === true }
+  get plotCount() { return this.data.farm.owned.filter(Boolean).length }
+  get plotLimit() {
+    const unlocked = land.filter(tier => tier.level <= this.level()).at(-1)
+    return Math.max(this.plotCount, unlocked?.size ?? 0)
+  }
 
-  expand() {
-    const next = this.expansion
-    if (!next || this.level() < next.level || this.coins < next.cost) return false
+  expansion(index: number) {
+    if (!Number.isInteger(index) || this.data.farm.owned[index] !== false) return
+    const owned = this.plotCount
+    const tier = land.find(t => t.size > owned)
+    if (!tier) return
+    const reason = this.level() < tier.level ? 'level'
+      : !adjacent(index, this.data.farm.owned) ? 'distance'
+      : this.coins < tier.cost ? 'coins' : undefined
+    return { ...tier, reason }
+  }
+
+  expand(index: number) {
+    const next = this.expansion(index)
+    if (!next || next.reason) return false
     this.data.coins -= next.cost
-    while (this.plots.length < next.size) this.data.farm.plots.push(null)
+    this.data.farm.owned[index] = true
     this.save()
     return true
   }
 
   plant(index: number, id: Crop, now: number) {
     const crop = crops[id]
-    if (!crop || this.plots[index] !== null || this.level() < crop.level || this.coins < crop.cost) return false
+    if (!this.ownsPlot(index) || !crop || this.plots[index] !== null || this.level() < crop.level || this.coins < crop.cost) return false
     this.data.coins -= crop.cost
     this.data.farm.plots[index] = { id, ready: now + crop.minutes * 60_000 }
     this.save()
     return true
   }
 
-  harvest(index: number, now: number, sell: boolean) {
+  harvest(index: number, now: number) {
     const plant = this.plots[index]
     if (!this.farmOpen || !plant || now < plant.ready) return
     const { id } = plant
     this.data.farm.plots[index] = null
-    if (sell) this.data.coins += crops[id].price
-    else this.data.farm.produce[id] = this.harvestCount(id) + 1
+    this.data.farm.produce[id] = this.harvestCount(id) + 1
     this.save()
     return crops[id]
   }

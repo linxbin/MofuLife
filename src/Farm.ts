@@ -8,32 +8,50 @@ export type Crop = keyof typeof crops
 export const varieties = Object.keys(crops) as Crop[]
 export const land = [
   { level: 2, cost: 0, size: 4 },
-  { level: 4, cost: 40, size: 9 },
-  { level: 7, cost: 80, size: 16 },
-  { level: 10, cost: 120, size: 25 },
+  { level: 3, cost: 10, size: 6 },
+  { level: 4, cost: 15, size: 9 },
+  { level: 5, cost: 20, size: 12 },
+  { level: 6, cost: 25, size: 16 },
+  { level: 8, cost: 30, size: 20 },
+  { level: 10, cost: 40, size: 25 },
 ]
-// Append a row and column per expansion so existing crops keep their coordinates.
-export const cells = Array.from({ length: land.at(-1)!.size }, (_, i) => {
+
+// Keep the old square ordering for saves. Map its first two rows and columns
+// to the middle of the field so the starter plots are contiguous.
+const axis = [1, 2, 3, 0, 4]
+export const cells = Array.from({ length: axis.length ** 2 }, (_, i) => {
   const edge = Math.floor(Math.sqrt(i))
   const offset = i - edge * edge
-  return offset < edge ? [edge, offset] : [offset - edge, edge]
+  return offset < edge ? [axis[edge], axis[offset]] : [axis[offset - edge], axis[edge]]
 })
+const neighbors = cells.map(([x, y]) => cells.flatMap(([a, b], i) =>
+  Math.abs(a - x) + Math.abs(b - y) === 1 ? [i] : []))
+
+export function adjacent(index: number, owned: readonly boolean[]) {
+  return neighbors[index]?.some(i => owned[i]) ?? false
+}
+
 export type Plant = { id: Crop, ready: number }
-export type Farm = { version: 2, plots: (Plant | null)[], produce: Partial<Record<Crop, number>> }
+export type Farm = { version: 3, owned: boolean[], plots: (Plant | null)[], produce: Partial<Record<Crop, number>> }
 
 type SavedFarm = {
+  version?: number
+  owned?: boolean[]
   plots: ({ id: Crop | 'potato', ready: number } | null)[]
   produce: Partial<Record<Crop | 'potato', number>>
 }
 
 export function restoreFarm(saved?: SavedFarm): Farm {
-  const size = land.find(tier => tier.size === saved?.plots?.length)?.size ?? land[0].size
-  const farm: Farm = { version: 2, plots: Array(size).fill(null), produce: {} }
+  const oldSize = saved?.plots?.length ?? 0
+  const legacy = saved?.version !== 3 && [4, 9, 16, 25].includes(oldSize) ? oldSize : 0
+  const owned = cells.map((_, i) => i < land[0].size || i < legacy ||
+    (saved?.version === 3 && saved.owned?.[i] === true))
+  const farm: Farm = { version: 3, owned, plots: Array(cells.length).fill(null), produce: {} }
   if (Array.isArray(saved?.plots)) {
-    saved.plots.slice(0, size).forEach((plant, i) => {
+    saved.plots.slice(0, cells.length).forEach((plant, i) => {
       if (!plant || !Number.isSafeInteger(plant.ready) || plant.ready <= 0) return
       const id = plant.id === 'potato' ? 'carrot' : plant.id
-      if (varieties.includes(id)) farm.plots[i] = { id, ready: plant.ready }
+      if (owned[i] && varieties.includes(id)) farm.plots[i] = { id, ready: plant.ready }
     })
   }
   for (const id of varieties) {

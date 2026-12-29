@@ -21,22 +21,76 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   const entry = el('farm-entry')
   const label = el('farm-label')
   const garden = el('garden')
-  const expand = el('expand-land')
+  const farmScene = el('farm-scene')
+  const basket = el('basket')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  garden.style.setProperty('--n', String(Math.sqrt(cells.length)))
   const plots = cells.map(([x, y], index) => {
     const button = document.createElement('button')
     button.onclick = () => inspect(index)
     button.style.setProperty('--x', String(x - y))
     button.style.setProperty('--y', String(x + y))
     button.style.zIndex = String(x + y)
-    garden.append(button)
+    garden.insertBefore(button, el('crop-tip'))
     return button
   })
   let active = false
   let timer = 0
   let checkAt = 0
   let stroll = 0
-  let selected = -1
+  const tip = el('crop-tip')
+  let tipPlot = -1
+  let tipTimer = 0
+  let picked = 0
+  let pickedXp = 0
   const level = () => family.progress.level
+
+  function hideTip() {
+    clearTimeout(tipTimer)
+    picked = pickedXp = 0
+    tipPlot = -1
+    tip.hidden = true
+  }
+
+  function updateTip(now: number) {
+    const plant = player.plots[tipPlot]
+    if (!plant) return hideTip()
+    const seconds = Math.ceil((plant.ready - now) / 1000)
+    const text = crops[plant.id].name + ' · ' + (seconds > 0 ? '还需 ' + duration(seconds) : '可以收获啦')
+    if (tip.textContent !== text) {
+      tip.textContent = text
+      if (!tip.hidden) positionTip()
+    }
+  }
+
+  function positionTip() {
+    if (tipPlot < 0) return
+    const plot = plots[tipPlot]
+    const center = plot.offsetLeft + plot.offsetWidth / 2
+    const left = Math.max(0, Math.min(center - tip.offsetWidth / 2, garden.clientWidth - tip.offsetWidth))
+    tip.style.left = left + 'px'
+    tip.style.top = plot.offsetTop - 7 + 'px'
+    tip.style.setProperty('--pointer', center - left + 'px')
+  }
+
+  function showTip(index: number) {
+    clearTimeout(tipTimer)
+    tipPlot = index
+    tip.classList.toggle('reward', picked > 0)
+    if (!picked) updateTip(Date.now())
+    tip.hidden = false
+    positionTip()
+    tip.getAnimations().forEach(animation => { animation.currentTime = 0 })
+    tipTimer = window.setTimeout(hideTip, picked ? 1600 : 3200)
+  }
+
+  window.addEventListener('resize', positionTip)
+  document.addEventListener('pointerdown', event => {
+    if (tipPlot >= 0 && !garden.contains(event.target as Node)) hideTip()
+  }, true)
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && tipPlot >= 0) hideTip()
+  })
 
   function message(text: string) {
     el('farm-news').textContent = text
@@ -50,15 +104,27 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     if (label.textContent !== text) label.textContent = text
     entry.classList.toggle('ripe', !!ready)
     if (!active) return
-    const side = Math.sqrt(player.plots.length)
-    garden.style.setProperty('--n', String(side))
-    garden.dataset.side = String(side)
-    const next = player.expansion
-    expand.hidden = !next
-    if (next) expand.textContent = (level() < next.level ? 'Lv.' + next.level + ' ' : '＋ ') + '扩建至 ' + next.size + ' 格'
+    if (tipPlot >= 0 && !picked) updateTip(now)
     plots.forEach((button, i) => {
-      button.hidden = i >= player.plots.length
-      if (button.hidden) return
+      const next = player.expansion(i)
+      if (next) {
+        const phase = next.reason ? 'locked' : 'available'
+        const hint = next.reason === 'level' ? '达到 Lv.' + next.level + ' 后可继续开垦'
+          : next.reason === 'distance' ? '需与已开垦土地相邻'
+          : next.reason === 'coins' ? '还差 ' + (next.cost - player.coins) + ' 金币'
+          : '开垦 · ' + next.cost + ' 金币'
+        const title = '第' + (i + 1) + '块地 ' + hint
+        if (button.title !== title) {
+          button.title = title
+          button.setAttribute('aria-label', title)
+        }
+        if (button.dataset.phase !== phase) {
+          button.className = phase
+          button.dataset.phase = phase
+          button.innerHTML = '<i></i><b class="plot-lock" aria-hidden="true"></b>'
+        }
+        return
+      }
       const plant = player.plots[i]
       const mature = plant && plant.ready <= now
       const fraction = plant ? 1 - (plant.ready - now) / (crops[plant.id].minutes * 60000) : 0
@@ -66,22 +132,20 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       const key = phase + (plant?.id || '')
       const sign = !plant ? '播种' : mature ? '收获' : '剩余 ' + duration(Math.ceil((plant.ready - now) / 1000))
       const title = '第' + (i + 1) + '块地 ' + (plant ? crops[plant.id].name + ' ' : '') + sign
-      if (plant && !mature && selected === i && sheet.open) {
-        el('farm-info').textContent = '还有 ' + duration(Math.ceil((plant.ready - now) / 1000)) + ' 成熟，晚点收也不会枯萎。'
-      }
       button.setAttribute('aria-label', title)
-      button.title = title
+      if (plant) button.removeAttribute('title')
+      else button.title = title
       if (key === button.dataset.phase) return
       button.dataset.phase = key
       button.className = phase
       const image = mature && plant ? (plant.id === 'corn' ? 'maize' : plant.id) : phase
       button.innerHTML = '<i></i>' + (plant ? '<span>' + icon(image) + '</span>' : '')
-      if (mature && selected === i && sheet.open) inspect(i)
     })
   }
   function open(title: string, info: string) {
     el('farm-title').textContent = title
     el('farm-info').textContent = info
+    buttons.classList.remove('land-actions')
     buttons.replaceChildren()
     if (!sheet.open) sheet.showModal()
   }
@@ -98,60 +162,110 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     refresh()
     message(text)
   }
-  function pick(index: number, sell: boolean) {
-    const crop = player.harvest(index, Date.now(), sell)
-    if (!crop) return
-    const up = award(crop.xp)
-    field.welcome()
-    stroll = 5000
-    done(crop.name + (sell ? '　金币 +' + crop.price : ' 已放进背包') + '　经验 +' + crop.xp + (up ? '　' + up : ''))
-  }
-  function inspect(i: number) {
-    selected = i
-    const plant = player.plots[i]
-    if (!plant) {
-      open('挑选种子', '点选后直接购买并播种，离线也会生长。')
-      for (const id of varieties) {
-        const c = crops[id]
-        const locked = level() < c.level
-        const price = locked ? 'Lv.' + c.level : player.coins < c.cost ? '余额不足' : c.cost + ' 金币'
-        option(icon(id) + `<span>${c.name}<small>${c.minutes < 60 ? c.minutes + ' 分钟' : c.minutes / 60 + ' 小时'} · 售 ${c.price} 币 · 经验 +${c.xp}</small></span><b>${price}</b>`, () => {
-          if (player.plant(i, id, Date.now())) done('种下了' + c.name + '　金币 −' + c.cost)
-        }, locked || player.coins < c.cost)
-      }
-    } else {
-      const c = crops[plant.id]
-      if (plant.ready > Date.now()) {
-        open(c.name + '正在生长', '还有 ' + duration(Math.ceil((plant.ready - Date.now()) / 1000)) + ' 成熟，晚点收也不会枯萎。')
-        option('知道了', () => sheet.close())
-      } else {
-        open(c.name + '成熟啦！', '收获可得 ' + c.xp + ' 点经验，放入背包后也能出售。')
-        option(icon(plant.id) + '收获并出售　+' + c.price + ' 金币', () => pick(i, true))
-        option('收进背包', () => pick(i, false))
-      }
+  function flyToBasket(plot: HTMLButtonElement) {
+    const fruit = plot.querySelector('img')
+    if (reduced.matches || !fruit) return
+    const start = fruit.getBoundingClientRect()
+    const end = basket.getBoundingClientRect()
+    const origin = farmScene.getBoundingClientRect()
+    const dx = end.left - start.left + (end.width - start.width) / 2
+    const dy = end.top - start.top + (end.height - start.height) / 2
+    fruit.className = 'harvest-flight'
+    fruit.style.left = start.left - origin.left + 'px'
+    fruit.style.top = start.top - origin.top + 'px'
+    fruit.style.width = start.width + 'px'
+    farmScene.append(fruit)
+    const flight = fruit.animate([
+      { transform: 'translate(0,0) scale(1)', easing: 'ease-out' },
+      { transform: 'translate(0,-22px) scale(1.16)', offset: .26, easing: 'ease-in' },
+      { transform: `translate(${dx * .55}px,${dy * .74}px) scale(.84)`, offset: .72, opacity: 1, easing: 'ease-out' },
+      { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0 },
+    ], { duration: 560, fill: 'forwards' })
+    flight.oncancel = () => fruit.remove()
+    flight.onfinish = () => {
+      fruit.remove()
+      if (active) basket.animate([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], 240)
     }
   }
 
-  expand.onclick = () => {
-    selected = -1
-    const next = player.expansion
-    if (!next) return
-    const reason = level() < next.level ? '伙伴达到 Lv.' + next.level + ' 就可以扩建啦。' :
-      player.coins < next.cost ? '还差 ' + (next.cost - player.coins) + ' 金币。' : ''
-    open('扩建至 ' + next.size + ' 格', reason || '新增 ' + (next.size - player.plots.length) + ' 块地，种下的作物会继续生长。')
-    option('扩建 · ' + next.cost + ' 金币', () => {
-      if (player.expand()) done('新田地开垦好啦！')
-    }, !!reason)
+  function pick(index: number) {
+    // A plant can ripen between the half-second render ticks.
+    if (!plots[index].classList.contains('ripe')) render()
+    const crop = player.harvest(index, Date.now())
+    if (!crop) return
+    const up = award(crop.xp)
+    flyToBasket(plots[index])
+    if (!picked) field.welcome()
+    stroll = 5000
+    picked++
+    pickedXp += crop.xp
+    render()
+    refresh()
+    tip.textContent = (picked === 1 ? crop.name : '收获') + ' ×' + picked + ' · 经验 +' + pickedXp
+    showTip(index)
+    if (up) message(up)
+  }
+  function inspect(i: number) {
+    const plant = player.plots[i]
+    if (plant && plant.ready <= Date.now()) return pick(i)
+    hideTip()
+    const next = player.expansion(i)
+    if (next) {
+      const reason = next.reason === 'level' ? '达到 Lv.' + next.level + ' 后，土地上限升至 ' + next.size + ' 块。'
+        : next.reason === 'distance' ? '请先开垦一块与这里共边的土地。'
+        : next.reason === 'coins' ? '还差 ' + (next.cost - player.coins) + ' 金币。' : ''
+      open('开垦新土地', '已开垦 ' + player.plotCount + ' / ' + player.plotLimit + ' 块　余额 ' + player.coins + ' 金币')
+      const note = document.createElement('p')
+      note.textContent = reason || '开垦后，这块地就能播种了。'
+      el('farm-info').append(note)
+      buttons.classList.add('land-actions')
+      option('取消', () => sheet.close())
+      option('开垦 · ' + next.cost + ' 金币', () => {
+        if (!player.expand(i)) return
+        done('开垦成功！已拥有 ' + player.plotCount + ' 块地　金币 −' + next.cost)
+        celebrate(plots[i])
+      }, !!reason)
+      return
+    }
+    if (plant) return showTip(i)
+    open('挑选种子', '点选后直接购买并播种，离线也会生长。')
+    for (const id of varieties) {
+      const c = crops[id]
+      const locked = level() < c.level
+      const price = locked ? 'Lv.' + c.level : player.coins < c.cost ? '余额不足' : c.cost + ' 金币'
+      option(icon(id) + `<span>${c.name}<small>${c.minutes < 60 ? c.minutes + ' 分钟' : c.minutes / 60 + ' 小时'} · 售 ${c.price} 币 · 经验 +${c.xp}</small></span><b>${price}</b>`, () => {
+        if (player.plant(i, id, Date.now())) done('种下了' + c.name + '　金币 −' + c.cost)
+      }, locked || player.coins < c.cost)
+    }
+  }
+
+  function celebrate(plot: HTMLButtonElement) {
+    if (reduced.matches) return
+    plot.animate([{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 0' }],
+      { duration: 320, easing: 'ease-out' })
+    for (const dx of [-21, -12, 0, 12, 21]) {
+      const crumb = document.createElement('small')
+      crumb.className = 'soil-crumb'
+      plot.append(crumb)
+      const flight = crumb.animate([
+        { translate: '0 0', opacity: 1 },
+        { translate: dx * .65 + 'px ' + (Math.abs(dx) / 2 - 26) + 'px', offset: .45 },
+        { translate: dx + 'px 4px', opacity: 0 },
+      ], { duration: 430, easing: 'ease-out' })
+      flight.onfinish = () => crumb.remove()
+    }
   }
 
   function switchScene(enter: boolean) {
+    hideTip()
     active = enter
     scene.classList.toggle('farming', active)
-    el('farm-scene').hidden = !active
+    farmScene.hidden = !active
+    if (!active) farmScene.querySelectorAll('.harvest-flight').forEach(fruit => fruit.getAnimations().forEach(a => a.cancel()))
     el('wallet').hidden = active
     el('note').classList.remove('visible')
     el('farm-news').textContent = ''
-    if (enter && player.plots.every(p => !p)) message('点一块空地，种下第一颗种子吧。')
+    if (enter && player.plots.every(p => !p)) message('点棕色土地播种，点小锁查看开垦条件。')
     pet.farm = active
     pet.stop()
     pet.x = pet.bounds.width / 2
@@ -167,7 +281,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     switchScene(true)
   }
   el('farm-back').onclick = () => switchScene(false)
-  el('basket').onclick = openHarvest
+  basket.onclick = () => { hideTip(); openHarvest() }
   el('farm-close').onclick = () => sheet.close()
   sheet.onclick = event => {
     if (event.target !== sheet) return

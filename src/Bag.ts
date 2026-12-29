@@ -76,7 +76,7 @@ export function setupBag(player: Player, handlers: {
     icon.src = entry?.image ?? import.meta.env.BASE_URL + 'farm/basket.png'
     if (!entry) {
       const farm = filter === '作物'
-      description.textContent = farm ? '在农场收获时选择「收进背包」。' : '去商店挑些喜欢的物品吧。'
+      description.textContent = farm ? '点一下成熟的作物，就能收进背包。' : '去商店挑些喜欢的物品吧。'
       if (!farm) action('逛逛商店', () => handlers.shop(filter === '玩具' ? 'ball' : filter === '道具' ? 'hint' : 'food'))
       return
     }

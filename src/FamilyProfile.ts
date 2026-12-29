@@ -7,12 +7,12 @@ const points = { pet: 1, meal: 2, play: 2 }
 const xpGoal = (level: number) => level * 50
 export const unlocks = {
   frisbee: { level: 2, name: '飞盘和农场' },
-  dailySnack: { level: 3, name: '每日小零食' },
-  third: { level: land[1].level, name: '扩建至 9 格' },
-  corn: crops.corn,
-  fourth: { level: land[2].level, name: '扩建至 16 格' },
-  pumpkin: crops.pumpkin,
-  berry: { level: crops.berry.level, name: '草莓与 25 格扩建' },
+  dailySnack: { level: land[1].level, name: '每日小零食与 6 格上限' },
+  third: { level: land[2].level, name: '土地上限 9 格' },
+  corn: { level: crops.corn.level, name: '玉米与 12 格上限' },
+  fourth: { level: land[4].level, name: '土地上限 16 格' },
+  pumpkin: { level: crops.pumpkin.level, name: '南瓜与 20 格上限' },
+  berry: { level: crops.berry.level, name: '草莓与 25 格上限' },
 }
 type Care = keyof typeof limits
 const actions = Object.keys(limits) as Care[]
