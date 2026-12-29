@@ -1,6 +1,8 @@
 import './style.css'
 import './family.css'
 import { setupCheckIn } from './CheckIn'
+import { setupAdventure } from './AdventureUI'
+import { setupFarm } from './FarmUI'
 import { FamilyProfile } from './FamilyProfile'
 import { setupFamily } from './FamilyUI'
 import { Player } from './Player'
@@ -25,6 +27,8 @@ try { returning = !!(storage?.getItem('mofu-life.player.v1') || storage?.getItem
 const needs = new PetNeeds(storage, Date.now, family.active?.id)
 let ui: ReturnType<typeof setupFamily>
 let playing = false
+let adventure: ReturnType<typeof setupAdventure> | undefined
+let farm: ReturnType<typeof setupFarm> | undefined
 let updateIn = 0
 const anim = new PetAnimator()
 const pet = new PetMovement()
@@ -43,10 +47,16 @@ const station = new FoodStation(player, needs, () => {
   inventory.refresh()
 })
 const behavior = new PetBehavior(anim, pet, needs, say, () => renderer.foodApproachPoint(), () => ui.reward('pet'), station)
+const field = new PetBehavior(anim, pet, needs, say, undefined, () => ui.reward('pet'))
+const current = () => farm?.active ? field : behavior
 const game = new Game({
   requestFrame: cb => requestAnimationFrame(cb),
   cancelFrame: id => cancelAnimationFrame(id),
 }, dt => {
+  if (adventure?.(dt)) {
+    needs.update(dt)
+    return
+  }
   anim.update(dt)
   if (!playing) {
     if (anim.finished) anim.replace('idle', Priority.Idle)
@@ -62,7 +72,8 @@ const game = new Game({
   }
   pet.update(dt)
   const pouring = station.pouring
-  behavior.update()
+  farm?.update(dt)
+  current().update()
   if (pouring && !station.pouring) inventory.refresh()
   renderer.draw(dt, behavior.toyTarget, station, behavior.handFeeding)
   const halfBubble = note.offsetWidth / 2
@@ -80,7 +91,7 @@ function resume() {
   if (document.hidden) return
   if (playing) {
     const greeting = needs.resume()
-    if (greeting) behavior.reunite(greeting, family.owner!)
+    if (greeting) current().reunite(greeting, family.owner!)
     ui.update()
   }
   game.start()
@@ -94,7 +105,12 @@ async function start() {
     inventory = setupInventory(player, behavior, () => bowlPosition(pet.bounds),
       () => family.active!.name, action => ui.reward(action))
     setupCheckIn(player, () => family.active!.name, xp => ui.reward(xp), inventory.refresh)
-    new PetInteraction(canvas, renderer, behavior, inventory.chooseFood)
+    adventure = setupAdventure(player, assets, () => family.active!.name, xp => ui.reward(xp), inventory.refresh, inventory.hintShop)
+    farm = setupFarm(player, family, pet, behavior, field, xp => ui.reward(xp), inventory.refresh)
+    new PetInteraction(canvas, renderer, {
+      interact: special => current().interact(special),
+      runTo: point => current().runTo(point),
+    }, inventory.chooseFood)
     if (first) {
       behavior.welcome()
       say(family.owner + '，以后就叫我' + family.active!.name + '啦！', 'heart')

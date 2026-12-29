@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 root = Path(__file__).resolve().parents[1]
 out = root / 'public' / 'shiba'
-sheet = np.asarray(Image.open(root / '柴犬动画精灵图集.png'))
+sheet = np.asarray(Image.open(root / 'art/originals/柴犬动画精灵图集.png'))
 assert sheet.shape == (1297, 1213, 4)
 _, labels, stats, _ = cv2.connectedComponentsWithStats((sheet[:, :, 3] >= 173).astype('uint8'))
 poses = {

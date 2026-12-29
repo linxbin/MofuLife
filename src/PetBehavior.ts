@@ -118,9 +118,17 @@ export class PetBehavior {
   }
 
   welcome() {
+    this.greeting = undefined
+    this.sleeping = this.napping = this.wakingForTouch = this.seekingFood = false
+    this.arrivedAt = undefined
+    this.pet.stop()
     this.lastTouch = this.anim.elapsed
     this.anim.replace('wag', Priority.Auto, 100)
     this.schedule()
+  }
+  visitPlot(point: Point) {
+    if (this.sleeping || this.napping || this.busy || this.needs.tired || this.anim.action !== 'idle') return
+    if (this.pet.go(point)) this.anim.replace('walk', Priority.Auto, 95)
   }
   playWith(toy: 'ball' | 'frisbee', finish: () => void) {
     if (this.busy) return

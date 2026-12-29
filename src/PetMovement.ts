@@ -3,6 +3,7 @@ export type Bounds = { width: number, height: number, scale: number }
 export const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 
 export class PetMovement {
+  farm = false
   x = 0
   y = 0
   facing = 1
@@ -27,7 +28,8 @@ export class PetMovement {
 
   limit(p: Point) {
     const { width, height, scale } = this.bounds
-    return { x: clamp(p.x, 64 * scale, width - 64 * scale), y: clamp(p.y, Math.max(99 * scale, height * 0.49), height - 14 * scale) }
+    const top = this.farm ? height * .74 + 80 : Math.max(99 * scale, height * .49)
+    return { x: clamp(p.x, 64 * scale, width - 64 * scale), y: clamp(p.y, Math.min(top, height - 14 * scale), height - 14 * scale) }
   }
 
   go(point: Point, run = false) {

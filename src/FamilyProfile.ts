@@ -1,12 +1,18 @@
 import type { StoragePort } from './PetNeeds'
+import { crops, land } from './Farm'
 
 const key = 'mofu-life.family.v1'
 const limits = { pet: 1, meal: 2, play: 3 }
 const points = { pet: 1, meal: 2, play: 2 }
 const xpGoal = (level: number) => level * 50
 export const unlocks = {
-  frisbee: { level: 2, name: '飞盘' },
+  frisbee: { level: 2, name: '飞盘和农场' },
   dailySnack: { level: 3, name: '每日小零食' },
+  third: { level: land[1].level, name: '扩建至 9 格' },
+  corn: crops.corn,
+  fourth: { level: land[2].level, name: '扩建至 16 格' },
+  pumpkin: crops.pumpkin,
+  berry: { level: crops.berry.level, name: '草莓与 25 格扩建' },
 }
 type Care = keyof typeof limits
 const actions = Object.keys(limits) as Care[]

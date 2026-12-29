@@ -1,0 +1,69 @@
+#wallet #explore { position: absolute; right: 0; top: 103px; width: 58px; height: 65px; border-radius: 21px; font-size: 13px; color: #69462b; padding: 1px 0 5px }
+#explore img { width: 42px; height: 34px; object-fit: contain }
+#adventure { width: min(392px,94vw); padding: 15px; color: #67482c; text-align: center; max-height: 95dvh }
+#adventure h2 { font-size: 21px; margin: 2px 20px 0; line-height: 32px }
+#exit-trail { position: absolute; top: 8px; right: 7px; width: 42px; height: 42px; font: 25px/1 sans-serif }
+.chapter-line { display: flex; align-items: center; justify-content: space-between; min-height: 38px; color: #647b3f; font-size: 14px; font-weight: 700; margin: 0 5px 5px }
+.chapter-line b { color: #99571e; border-radius: 20px; background: #ffe6a0; padding: 4px 12px; letter-spacing: 1px }
+#map-back { padding: 9px 10px; background: #f0e3bd; border-radius: 18px }
+#landmarks, #trail { border-radius: 20px; box-shadow: 0 0 0 3px #fffef2, 0 4px 0 #cdab68; margin: auto; width: 100% }
+#landmarks { position: relative; isolation: isolate; aspect-ratio: 310/362; max-width: 51dvh; background: radial-gradient(ellipse at 33% 42%, #d8e990, #a6cd71 75%, #90b968) }
+#landmarks svg { display: block; position: absolute; width: 100%; height: 100%; inset: 0; border-radius: inherit }
+#landmarks button { position: absolute; translate: -50% -50%; width: 15%; aspect-ratio: 1; border: 3px solid #fff7d8; border-radius: 50%; background: #ffda72; box-shadow: 0 3px #b76c2c, 0 6px 7px #5a622c44; color: #794627; font-size: 18px; font-weight: 700 }
+#landmarks button:disabled { background: #ede6bc; color: #918667; box-shadow: 0 3px #9a8e61; cursor: default }
+#landmarks .here { background: #e87048; color: white; outline: 3px solid #ef9a4b }
+#landmarks small { position: absolute; bottom: -12px; left: 50%; translate: -50% 0; background: #84532e; color: #ffda60; font-size: 12px; padding: 0 4px 2px; border-radius: 9px }
+#adventure p { font-size: 14px; margin: 15px 0 10px; line-height: 1.5; overflow-wrap: anywhere; font-weight: 600 }
+#adventure .go { background: #698645; color: #fffefa; box-shadow: inset 0 -3px #4e6931; min-height: 46px; border-radius: 15px }
+#depart { width: 100% }
+#trail { position: relative; display: block; max-width: 56dvh; height: auto; aspect-ratio: 1; touch-action: none; cursor: pointer; background: #8eb45d }
+#trail:focus-visible { outline: 2px solid #b8793d }
+#trail-rule { font-size: 13px; color: #826442 }
+#tools:not([hidden]), #won > div:last-child { display: flex; gap: 8px; margin-top: 14px }
+#tools button, #won button { background: #f2dfae; flex: 1; min-height: 45px; border-radius: 15px; box-shadow: inset 0 -3px #dabc82 }
+#tools button:disabled { opacity: .55; cursor: default }
+#tools #clue { flex: 1.45; font-size: 14px }
+.celebration { position: relative; overflow: hidden; border: 3px solid #fffdfa; border-radius: 24px; background: radial-gradient(ellipse at center,#fffbdf 18%,transparent 80%),repeating-conic-gradient(from 9deg,#ffde85 0deg 10deg,#ffe9a9 10deg 20deg); padding: 11px 0 19px }
+#shower { position: absolute; inset: 0; pointer-events: none }
+#shower i { position: absolute; left: 50%; top: 60%; width: 7px; height: 12px; border-radius: 5px 1px; opacity: 0 }
+#medals { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin-bottom: 3px }
+#medals svg { width: 48px; fill: #e3c689; stroke: #b8955b; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 3px #ac6836); rotate: -13deg }
+#medals svg:nth-child(2) { width: 65px; margin-bottom: 13px; rotate: 0deg }
+#medals svg:last-child { rotate: 13deg }
+#medals .lit { fill: #ffcb29; stroke: #ed9022; filter: drop-shadow(0 3px #b65e20) drop-shadow(0 0 5px #fff) }
+.celebration img { position: relative; display: block; margin: auto; max-height: 13dvh; filter: drop-shadow(0 4px 1px #af753638) }
+#victory { margin: 4px 0 3px; font-size: 27px; color: #9a441f; text-shadow: 0 2px white; position: relative }
+#victory-name { font-size: 14px; position: relative }
+#adventure #bonus { color: #856037; margin: 12px auto 8px }
+#prize { display: flex; align-items: center; gap: 8px; color: #537234 }
+#prize span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; padding: 10px 0; background: #e7edc5; font-weight: bold; font-size: 14px }
+#prize span:first-child { background: #ffe6a0; color: #924816 }
+#prize b { font-size: 21px }
+#level-gain:not(:empty) { display: block; margin-top: 10px; color: #5f7833 }
+@media (prefers-reduced-motion: no-preference) {
+  #medals .lit, #victory, #prize span { animation: prize-pop .36s cubic-bezier(.22,1.6,.46,1) backwards }
+  #medals .lit:nth-child(2) { animation-delay: .13s }
+  #medals .lit:last-child { animation-delay: .26s }
+  #victory { animation-delay: .28s }
+  #prize span:first-child { animation-delay: .4s }
+  #prize span:last-child { animation-delay: .5s }
+  .celebration img { animation: cheer .55s ease-in-out 2 }
+  @keyframes prize-pop { from { scale: .4; opacity: 0 } }
+  @keyframes cheer { 45% { translate: 0 -12px; rotate: -5deg } 78% { translate: 0 1px; rotate: 3deg } }
+}
+@media (max-height: 590px) {
+  .celebration { padding-block: 6px }
+  #medals svg { width: 36px }
+  #medals svg:nth-child(2) { width: 44px; margin-bottom: 6px }
+  #victory { font-size: 21px }
+}
+@media (max-height: 680px) {
+  #adventure { padding: 10px }
+  #adventure p { margin: 10px 0 4px }
+  #trail { max-width: 51dvh }
+  #landmarks { max-width: 49dvh }
+}
+@media (max-width: 350px) {
+  #adventure h2 { font-size: 18px }
+  #adventure p { font-size: 13px }
+}

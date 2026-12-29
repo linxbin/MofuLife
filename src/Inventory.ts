@@ -1,6 +1,7 @@
 import { catalog, daily, items, type Item, type Player } from './Player'
 import type { PetBehavior } from './PetBehavior'
 import type { Point } from './PetMovement'
+import { crops, varieties } from './Farm'
 
 const element = (id: string) => document.getElementById(id)!
 type Page = 'shop' | 'bag'
@@ -34,8 +35,8 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   dialog.addEventListener('click', release, true)
 
   function collect(icon: HTMLImageElement) {
-    if (reduced.matches) return
     const tab = element('bag-tab')
+    if (reduced.matches || tab.hidden) return
     const start = icon.getBoundingClientRect()
     const end = tab.getBoundingClientRect()
     const panel = dialog.getBoundingClientRect()
@@ -87,7 +88,7 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     const row = document.createElement('div')
     const item = items[id]
     row.className = 'good'
-    row.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}items/${item.image}.png">
+    row.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}items/${item.image}.${id === 'hint' ? 'svg' : 'png'}">
       <div><strong>${item.name}</strong><small></small></div><button></button>`
     element('goods').append(row)
     const button = row.querySelector('button')!
@@ -101,6 +102,17 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     <div><strong>飞盘</strong><small>可反复使用</small></div><button>扔飞盘</button>`
   disc.querySelector('button')!.onclick = () => play('frisbee')
   element('goods').append(disc)
+  const produce = varieties.map(id => {
+    const row = document.createElement('div')
+    row.className = 'good'
+    row.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}farm/${id}.png">
+      <div><strong>${crops[id].name}</strong><small></small></div><button>出售 +${crops[id].price} 币</button>`
+    row.querySelector('button')!.onclick = () => {
+      if (player.sellCrop(id)) render('卖出' + crops[id].name + '，金币 +' + crops[id].price)
+    }
+    element('goods').append(row)
+    return { id, row, info: row.querySelector('small')! }
+  })
 
   function render(message?: string) {
     balances.forEach(node => {
@@ -111,6 +123,10 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     if (!dialog.open) return
     const buying = page === 'shop'
     disc.hidden = buying || !player.hasFrisbee
+    for (const { id, row, info } of produce) {
+      row.hidden = buying || !player.harvestCount(id)
+      info.textContent = '农作物 · ' + player.harvestCount(id) + ' 份'
+    }
     element('shop-tab').setAttribute('aria-pressed', String(buying))
     element('bag-tab').setAttribute('aria-pressed', String(!buying))
     for (const { id, button, info } of rows) {
@@ -120,11 +136,15 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
       const effect = 'satiety' in item ? '饱腹 +' + item.satiety : '可反复使用'
       info.textContent = effect + ' · ' + count + (id === 'ball' ? ' 个' : ' 份')
       if (id === 'snack') info.append(document.createElement('br'), '让伙伴更开心')
+      if (id === 'hint') {
+        info.textContent = '指引下一步 · ' + count + ' 次'
+        info.append(document.createElement('br'), '每天另有 1 次免费')
+      }
       const price = buying && !owned
       button.classList.toggle('price', price)
-      button.disabled = owned
+      button.disabled = owned || (!buying && id === 'hint' && count > 0)
       button.classList.toggle('short', price && player.coins < item.price)
-      const label = owned ? '已拥有' : !count ? '去购买' : id === 'ball' ? '玩球' : id === 'food' ? '添粮' : '喂零食'
+      const label = owned ? '已拥有' : !count ? '去购买' : id === 'hint' ? '闯关时用' : id === 'ball' ? '玩球' : id === 'food' ? '添粮' : '喂零食'
       button.innerHTML = price ? '<i class="coin"></i>' + item.price : label
       button.setAttribute('aria-label', price ? `购买${item.name}，${item.price} 金币` : label + ' ' + item.name)
     }
@@ -244,5 +264,17 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   }
   element('wallet').hidden = false
   render()
-  return { chooseFood, refresh: () => render() }
+  function hintShop(onReturn: () => void) {
+    dialog.addEventListener('close', () => {
+      element('bag-tab').hidden = false
+      onReturn()
+    }, { once: true })
+    element('bag-tab').hidden = true
+    open('shop', '今日免费提示已用完，购买后关闭商店继续闯关')
+    const row = rows.find(row => row.id === 'hint')!
+    row.button.focus()
+    row.button.scrollIntoView({ block: 'nearest' })
+    pulse(row.icon)
+  }
+  return { chooseFood, refresh: () => render(), hintShop }
 }

@@ -13,6 +13,7 @@ export class AssetManager {
     if (!response.ok) throw new Error('无法加载帧配置')
     const anchors: Record<string, Anchor> = await response.json()
     await Promise.all([
+      ...['tree', 'doghouse'].map(id => this.loadSprite(id, import.meta.env.BASE_URL + 'items/furniture/' + id + '.png')),
       this.loadSprite(foodBowl.sprite, import.meta.env.BASE_URL + foodBowl.sprite + '.png', undefined, foodBowl.width),
       this.loadSprite('items/toys/ball', import.meta.env.BASE_URL + 'items/toys/ball.png', undefined, 27),
       this.loadSprite('items/toys/frisbee', import.meta.env.BASE_URL + 'items/toys/frisbee.png', undefined, 35),

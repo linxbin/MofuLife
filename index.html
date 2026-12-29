@@ -13,6 +13,8 @@
       <canvas aria-label="柴犬。点击小柴犬互动，点击草地让它跑过去，点击食盆添粮"></canvas>
       <div id="note" class="pet-speech" role="status" aria-live="polite"></div>
       <div id="wallet" hidden>
+        <button id="farm-entry"><img src="/farm/farm-icon.png" alt=""><span id="farm-label">农场</span></button>
+        <button id="explore" aria-label="冒险" aria-haspopup="dialog"><img src="/items/furniture/sign.png" alt="">冒险</button>
         <span class="purse" aria-label="金币"><i class="coin"></i><b class="balance"></b></span>
         <button id="calendar" title="每日签到" aria-label="每日签到" aria-haspopup="dialog">
           <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#774931" stroke-width="1.8" stroke-linejoin="round">
@@ -43,6 +45,94 @@
         </button>
       </div>
       <div id="notice" role="status"></div>
+      <section id="farm-scene" hidden aria-label="风车农场">
+        <div id="homestead" aria-hidden="true">
+          <img class="buildings" src="/farm/house.png" alt="">
+          <img class="hedge" src="/farm/bush.png" alt="">
+          <img class="pond" src="/farm/lake.png" alt="">
+          <img class="flowers" src="/farm/flowers.png" alt="">
+          <img class="border-left" src="/farm/picket.png" alt="">
+          <img class="border-right" src="/farm/picket.png" alt="">
+          <img class="corner" src="/farm/rock.png" alt="">
+        </div>
+        <div id="farm-nav">
+          <button id="farm-back" aria-label="返回庭院">
+            <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M12.5 4.2Q12.5 2.4 11 3.6L2.7 11Q1.4 12.2 2.7 13.4L11 20.5Q12.5 21.8 12.5 20V16Q21 15.4 24.4 23Q25.3 24.4 25.5 22.5Q26.2 9 12.5 8.3Z" fill="#f5af50" stroke="#794327" stroke-width="2"/>
+              <path d="M5.7 11.8 10 8M14 10.8Q19.3 11.4 21.4 14.8" stroke="#ffe6a0" stroke-width="2"/>
+            </svg>
+            庭院
+          </button>
+          <button id="basket"><img src="/farm/basket.png" alt="">背包</button>
+          <span class="purse"><i class="coin"></i><b class="balance"></b></span>
+        </div>
+        <div id="garden"></div>
+        <button id="expand-land"></button>
+      </section>
+      <div id="farm-news" role="status"></div>
+      <dialog id="farm-sheet" aria-labelledby="farm-title">
+        <button id="farm-close" aria-label="关闭">×</button>
+        <h2 id="farm-title"></h2><p id="farm-info"></p><div id="farm-options"></div>
+      </dialog>
+      <dialog id="adventure" aria-labelledby="adventure-title">
+        <button id="exit-trail" aria-label="返回庭院">×</button>
+        <h2 id="adventure-title">阳光草地</h2>
+        <section id="meadow">
+          <div class="chapter-line">第一章 <b id="map-tally"></b></div>
+          <div id="landmarks">
+            <svg viewBox="0 0 310 362" aria-hidden="true">
+              <defs>
+                <path id="road" d="M-8 349 Q23 349 47 321 C87 274 108 305 142 308 S222 327 250 290 Q291 254 256 218 C227 186 183 220 151 221 S64 244 52 200 Q37 166 56 131 C75 91 135 134 159 136 S247 139 255 100 C268 39 212 62 163 45"/>
+                <pattern id="grass" width="57" height="49" patternUnits="userSpaceOnUse">
+                  <path d="M7 7l3 4 2-6m30 25 3 4 4-5" fill="none" stroke="#77a653" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+                  <circle cx="22" cy="32" r="2" fill="#ffef9a"/><circle cx="26" cy="29" r="1.7" fill="white"/>
+                </pattern>
+              </defs>
+              <path fill="url(#grass)" d="M0 0h310v362H0z"/>
+              <g stroke-linecap="round" fill="none">
+                <use href="#road" stroke="#c19c54" stroke-width="25"/>
+                <use href="#road" stroke="#ffe199" stroke-width="21"/>
+                <use href="#road" stroke="#d9a458" stroke-width="3" stroke-dasharray="3 9"/>
+              </g>
+              <image href="/items/furniture/tree.png" x="12" y="26" width="62" height="61"/>
+              <image href="/items/furniture/tree.png" x="59" y="18" width="45" height="44"/>
+              <image href="/items/furniture/doghouse.png" x="217" y="9" width="49" height="46"/>
+              <image href="/items/furniture/fence.png" x="89" y="151" width="40" height="36"/>
+              <image href="/items/furniture/tree.png" x="189" y="140" width="48" height="47"/>
+              <image href="/items/furniture/tree.png" x="3" y="244" width="53" height="51"/>
+              <image href="/shiba/happy/0.png" x="174" y="246" width="44" height="46"/>
+            </svg>
+          </div>
+          <p id="map-caption"></p>
+          <button id="depart" class="go"></button>
+        </section>
+        <section id="puzzle" hidden>
+          <div class="chapter-line"><button id="map-back">‹ 地图</button><b id="trail-stars"></b></div>
+          <div id="trail-play">
+          <canvas id="trail" width="720" height="720" tabindex="0" aria-label="上下左右键或点亮格带柴犬回家，退格键撤回"></canvas>
+          <p id="trail-tip" role="status"></p>
+          <div id="trail-rule"></div>
+          <div id="tools"><button id="undo">撤回</button><button id="retry">重来</button><button id="clue" class="go">提示</button></div>
+          </div>
+          <div id="won" hidden role="status">
+            <div class="celebration">
+              <div id="shower" aria-hidden="true"></div>
+              <div id="medals" role="img">
+                <svg viewBox="0 0 54 54"><path id="gold-star" d="M27 3 35 18 52 21 40 33 43 50 27 42 11 50 14 33 2 21 19 18Z"/></svg>
+                <svg viewBox="0 0 54 54"><use href="#gold-star"/></svg>
+                <svg viewBox="0 0 54 54"><use href="#gold-star"/></svg>
+              </div>
+              <img src="/shiba/happy/0.png" alt="">
+              <h3 id="victory"></h3>
+              <div id="victory-name"></div>
+            </div>
+            <p id="bonus"></p>
+            <div id="prize"><span><i class="coin"></i> 金币 <b id="gold-gain"></b></span><span>经验 <b id="xp-gain"></b></span></div>
+            <strong id="level-gain"></strong>
+            <div><button id="again">再玩一次</button><button class="go" id="next-level"></button></div>
+          </div>
+        </section>
+      </dialog>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute">
         <symbol id="paw" viewBox="0 0 32 32">
           <ellipse cx="5" cy="13" rx="3.4" ry="4.7" transform="rotate(-25 5 13)"/>

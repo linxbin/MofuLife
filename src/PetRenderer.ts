@@ -44,6 +44,7 @@ export class PetRenderer {
   }
 
   hitFood(point: Point) {
+    if (this.pet.farm) return false
     const sprite = this.assets.get(foodBowl.sprite)
     const center = bowlPosition(this.pet.bounds)
     const px = Math.round((point.x - center.x) / sprite.scale + sprite.x)
@@ -71,15 +72,17 @@ export class PetRenderer {
       this.direction = dir
     }
     ctx.clearRect(0, 0, width, height)
-    const amount = station?.level ?? 0
-    const bowl = this.assets.get(foodBowl.sprite + (amount === 1 ? '' : amount ? '-half' : '-empty'))
     const food = bowlPosition(pet.bounds)
-    ctx.fillStyle = '#43622c42'
-    ctx.beginPath()
-    ctx.ellipse(food.x, food.y - 2, foodBowl.width * 0.54, 4, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.drawImage(bowl.image, food.x - bowl.x * bowl.scale, food.y - bowl.y * bowl.scale,
-      bowl.image.width * bowl.scale, bowl.image.height * bowl.scale)
+    if (!pet.farm) {
+      const amount = station?.level ?? 0
+      const bowl = this.assets.get(foodBowl.sprite + (amount === 1 ? '' : amount ? '-half' : '-empty'))
+      ctx.fillStyle = '#43622c42'
+      ctx.beginPath()
+      ctx.ellipse(food.x, food.y - 2, foodBowl.width * 0.54, 4, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.drawImage(bowl.image, food.x - bowl.x * bowl.scale, food.y - bowl.y * bowl.scale,
+        bowl.image.width * bowl.scale, bowl.image.height * bowl.scale)
+    }
     if (station?.pouring) {
       for (let i = 0; i < 18; i++) {
         const t = (station.progress - i * .036) / .38

@@ -1,4 +1,4 @@
-import { PetBehavior } from './PetBehavior'
+import type { PetBehavior } from './PetBehavior'
 import type { Point } from './PetMovement'
 import type { PetRenderer } from './PetRenderer'
 
@@ -8,7 +8,7 @@ export class PetInteraction {
   private lastPet = -Infinity
 
   constructor(private canvas: HTMLCanvasElement, private renderer: PetRenderer,
-    private behavior: PetBehavior, private feed: () => void) {
+    private behavior: Pick<PetBehavior, 'interact' | 'runTo'>, private feed: () => void) {
     canvas.addEventListener('pointerdown', this.down)
     canvas.addEventListener('pointermove', this.move)
     canvas.addEventListener('pointerup', this.up)
