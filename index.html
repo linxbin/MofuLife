@@ -153,12 +153,41 @@
       </dialog>
       <dialog id="inventory" aria-label="商店和背包">
         <header>
+          <strong id="harvest-title" hidden><img src="/farm/basket.png" alt="">农场背包</strong>
           <button id="shop-tab">商店</button>
           <button id="bag-tab">背包</button>
           <span class="purse" aria-label="金币"><i class="coin"></i><b class="balance"></b></span>
           <button id="close" aria-label="关闭">×</button>
         </header>
-        <div id="goods"></div>
+        <section id="goods" aria-label="商品">
+          <div id="shop-filters" class="item-filters" role="group" aria-label="商品分类"></div>
+          <div id="shop-grid" class="item-grid" role="group" aria-label="商店货架"></div>
+          <div class="item-detail">
+            <div class="pack-info" aria-live="polite">
+              <img id="product-icon" alt="">
+              <div><strong id="product-name"></strong><small id="product-stock"></small><div id="product-desc"></div></div>
+            </div>
+            <div id="checkout">
+              <div id="quantity" role="group" aria-label="购买数量">
+                <button id="buy-less" aria-label="减少数量">−</button>
+                <output id="buy-amount" aria-label="数量">1</output>
+                <button id="buy-more" aria-label="增加数量">＋</button>
+              </div>
+              <button id="buy-product"></button>
+            </div>
+          </div>
+        </section>
+        <section id="pack" hidden aria-label="我的背包">
+          <div id="pack-filters" class="item-filters" role="group" aria-label="物品分类"></div>
+          <div id="pack-grid" class="item-grid" role="group" aria-label="背包物品"></div>
+          <div id="pack-detail" class="item-detail">
+            <div class="pack-info" aria-live="polite">
+              <img id="pack-icon" alt="">
+              <div><strong id="pack-name"></strong><small id="pack-count"></small><div id="pack-description"></div></div>
+            </div>
+            <div id="pack-actions"></div>
+          </div>
+        </section>
         <div id="feedback" role="status"></div>
       </dialog>
       <button id="companion" hidden>

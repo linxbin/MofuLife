@@ -31,12 +31,12 @@ export class FoodStation {
 
   get progress() { return this.pouring ? this.elapsed / pourTime : 0 }
   get level() {
-    if (this.pouring && this.progress >= .5 && !this.player.bowl) return .5
+    if (this.pouring && this.elapsed >= pourTime / 2 && !this.player.bowl) return 1
     return this.player.bowl
   }
   get bites() {
     if (this.pouring || this.needs.satiety > 85) return 0
-    return Math.min(this.player.bowl * 2, this.needs.satiety <= 70 ? 2 : 1)
+    return Math.min(this.player.bowl, this.needs.satiety <= 70 ? 2 : 1)
   }
 
   startPour() {

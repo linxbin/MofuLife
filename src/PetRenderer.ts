@@ -75,7 +75,7 @@ export class PetRenderer {
     const food = bowlPosition(pet.bounds)
     if (!pet.farm) {
       const amount = station?.level ?? 0
-      const bowl = this.assets.get(foodBowl.sprite + (amount === 1 ? '' : amount ? '-half' : '-empty'))
+      const bowl = this.assets.get(foodBowl.sprite + (amount === 2 ? '' : amount ? '-half' : '-empty'))
       ctx.fillStyle = '#43622c42'
       ctx.beginPath()
       ctx.ellipse(food.x, food.y - 2, foodBowl.width * 0.54, 4, 0, 0, Math.PI * 2)

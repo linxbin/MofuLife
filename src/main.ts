@@ -106,7 +106,7 @@ async function start() {
       () => family.active!.name, action => ui.reward(action))
     setupCheckIn(player, () => family.active!.name, xp => ui.reward(xp), inventory.refresh)
     adventure = setupAdventure(player, assets, () => family.active!.name, xp => ui.reward(xp), inventory.refresh, inventory.hintShop)
-    farm = setupFarm(player, family, pet, behavior, field, xp => ui.reward(xp), inventory.refresh)
+    farm = setupFarm(player, family, pet, behavior, field, xp => ui.reward(xp), inventory.refresh, inventory.openHarvest)
     new PetInteraction(canvas, renderer, {
       interact: special => current().interact(special),
       runTo: point => current().runTo(point),

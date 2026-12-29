@@ -14,7 +14,7 @@ function duration(seconds: number) {
 }
 
 export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovement, yard: PetBehavior,
-  field: PetBehavior, award: (xp: number) => string | undefined, refresh: () => void) {
+  field: PetBehavior, award: (xp: number) => string | undefined, refresh: () => void, openHarvest: () => void) {
   const scene = document.querySelector('main')!
   const sheet = el('farm-sheet') as HTMLDialogElement
   const buttons = el('farm-options')
@@ -75,8 +75,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       button.dataset.phase = key
       button.className = phase
       const image = mature && plant ? (plant.id === 'corn' ? 'maize' : plant.id) : phase
-      button.innerHTML = '<i></i>' + (plant ? '<span>' + icon(image) + '</span>' : '') +
-        (mature ? '<em>' + icon('shine') + '</em>' : '')
+      button.innerHTML = '<i></i>' + (plant ? '<span>' + icon(image) + '</span>' : '')
       if (mature && selected === i && sheet.open) inspect(i)
     })
   }
@@ -145,21 +144,6 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     }, !!reason)
   }
 
-  function basket() {
-    selected = -1
-    const stock = varieties.filter(id => player.harvestCount(id))
-    open('背包 · 农作物', stock.length ? '点选作物可出售一份。' : '还没有收成，去田里种点什么吧！')
-    for (const id of stock) {
-      const c = crops[id]
-      option(icon(id) + `<span>${c.name} ×${player.harvestCount(id)}</span><b>出售 +${c.price} 币</b>`, () => {
-        if (player.sellCrop(id)) {
-          refresh()
-          basket()
-          el('farm-info').textContent = '卖出' + c.name + '，金币 +' + c.price + '。余额 ' + player.coins
-        }
-      })
-    }
-  }
   function switchScene(enter: boolean) {
     active = enter
     scene.classList.toggle('farming', active)
@@ -183,7 +167,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     switchScene(true)
   }
   el('farm-back').onclick = () => switchScene(false)
-  el('basket').onclick = basket
+  el('basket').onclick = openHarvest
   el('farm-close').onclick = () => sheet.close()
   sheet.onclick = event => {
     if (event.target !== sheet) return
@@ -197,7 +181,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     update(dt: number) {
       checkAt -= dt
       if (checkAt <= 0) { render(); checkAt = 500 }
-      if (!active || sheet.open) return
+      if (!active || sheet.open || el('inventory').hasAttribute('open')) return
       stroll -= dt
       if (stroll <= 0 && !pet.target) {
         const growing = plots.filter((_, i) => player.plots[i])

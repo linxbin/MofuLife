@@ -1,10 +1,11 @@
-import { catalog, daily, items, type Item, type Player } from './Player'
+import { daily, items, type Item, type Player } from './Player'
+import { setupShop } from './Shop'
 import type { PetBehavior } from './PetBehavior'
 import type { Point } from './PetMovement'
-import { crops, varieties } from './Farm'
+import { setupBag } from './Bag'
 
 const element = (id: string) => document.getElementById(id)!
-type Page = 'shop' | 'bag'
+type Page = 'shop' | 'bag' | 'harvest'
 
 export function setupInventory(player: Player, behavior: PetBehavior, bowl: () => Point,
   petName: () => string, reward: (action: 'meal' | 'play') => void) {
@@ -84,34 +85,15 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     timer = window.setTimeout(() => { element('notice').textContent = '' }, 2900)
   }
 
-  const rows = catalog.map(id => {
-    const row = document.createElement('div')
-    const item = items[id]
-    row.className = 'good'
-    row.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}items/${item.image}.${id === 'hint' ? 'svg' : 'png'}">
-      <div><strong>${item.name}</strong><small></small></div><button></button>`
-    element('goods').append(row)
-    const button = row.querySelector('button')!
-    button.onclick = () => select(id)
-    return { id, button, icon: row.querySelector('img')!, info: row.querySelector('small')! }
+  const shop = setupShop(player, (icon, message) => {
+    collect(icon)
+    render(message)
+    motion(feedback, [{ opacity: .4, translate: '0 4px' }, { opacity: 1, translate: '0' }], 170)
   })
-
-  const disc = document.createElement('div')
-  disc.className = 'good'
-  disc.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}items/toys/frisbee.png">
-    <div><strong>飞盘</strong><small>可反复使用</small></div><button>扔飞盘</button>`
-  disc.querySelector('button')!.onclick = () => play('frisbee')
-  element('goods').append(disc)
-  const produce = varieties.map(id => {
-    const row = document.createElement('div')
-    row.className = 'good'
-    row.innerHTML = `<img alt="" src="${import.meta.env.BASE_URL}farm/${id}.png">
-      <div><strong>${crops[id].name}</strong><small></small></div><button>出售 +${crops[id].price} 币</button>`
-    row.querySelector('button')!.onclick = () => {
-      if (player.sellCrop(id)) render('卖出' + crops[id].name + '，金币 +' + crops[id].price)
-    }
-    element('goods').append(row)
-    return { id, row, info: row.querySelector('small')! }
+  const bag = setupBag(player, {
+    use: select,
+    shop: id => open('shop', undefined, id),
+    refresh: message => render(message),
   })
 
   function render(message?: string) {
@@ -122,53 +104,38 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     })
     if (!dialog.open) return
     const buying = page === 'shop'
-    disc.hidden = buying || !player.hasFrisbee
-    for (const { id, row, info } of produce) {
-      row.hidden = buying || !player.harvestCount(id)
-      info.textContent = '农作物 · ' + player.harvestCount(id) + ' 份'
-    }
+    element('goods').hidden = !buying
+    element('pack').hidden = buying
+    const farm = page === 'harvest'
+    element('harvest-title').hidden = !farm
+    element('shop-tab').hidden = farm
+    element('bag-tab').hidden = farm || fromAdventure
     element('shop-tab').setAttribute('aria-pressed', String(buying))
     element('bag-tab').setAttribute('aria-pressed', String(!buying))
-    for (const { id, button, info } of rows) {
-      const count = player.quantity(id)
-      const item = items[id]
-      const owned = buying && id === 'ball' && count > 0
-      const effect = 'satiety' in item ? '饱腹 +' + item.satiety : '可反复使用'
-      info.textContent = effect + ' · ' + count + (id === 'ball' ? ' 个' : ' 份')
-      if (id === 'snack') info.append(document.createElement('br'), '让伙伴更开心')
-      if (id === 'hint') {
-        info.textContent = '指引下一步 · ' + count + ' 次'
-        info.append(document.createElement('br'), '每天另有 1 次免费')
-      }
-      const price = buying && !owned
-      button.classList.toggle('price', price)
-      button.disabled = owned || (!buying && id === 'hint' && count > 0)
-      button.classList.toggle('short', price && player.coins < item.price)
-      const label = owned ? '已拥有' : !count ? '去购买' : id === 'hint' ? '闯关时用' : id === 'ball' ? '玩球' : id === 'food' ? '添粮' : '喂零食'
-      button.innerHTML = price ? '<i class="coin"></i>' + item.price : label
-      button.setAttribute('aria-label', price ? `购买${item.name}，${item.price} 金币` : label + ' ' + item.name)
-    }
-    const canClaim = player.calendar(new Date()).available
-    const gift = canClaim ? '点庭院的日历，签到领金币和狗粮' : '今天已签到，明天再来领礼物吧'
-    const play = `陪玩每次 +${daily.reward} 金币，今日还可领 ${player.playsLeft} 次`
-    if (!message && buying && player.coins < items.food.price) {
-      feedback.textContent = (player.quantity('ball') || player.hasFrisbee) && player.playsLeft
-        ? '金币不足，去背包陪玩可得 ' + daily.reward + ' 金币'
-        : gift
-    } else feedback.textContent = message ?? (buying ? gift : play)
+    dialog.setAttribute('aria-label', farm ? '农场背包' : buying ? '商店' : '背包')
+    feedback.textContent = message ?? ''
+    if (buying) shop.render()
+    else bag.render(farm)
   }
 
-  function open(next: Page, message?: string) {
-    if (!dialog.open) {
-      element(next + '-tab').autofocus = true
-      dialog.showModal()
-      element(next + '-tab').autofocus = false
-    } else if (next !== page) {
-      const x = next === 'shop' ? -10 : 10
-      motion(element('goods'), [{ opacity: .6, translate: x + 'px' }, { opacity: 1, translate: '0' }], 170)
-    }
+  let fromAdventure = false
+  function open(next: Page, message?: string, product?: Item) {
+    const switching = dialog.open && page !== next
+    if (next === 'harvest' || (!dialog.open && next === 'bag')) bag.reset(next === 'harvest')
+    if (next === 'shop') shop.reset(product)
     page = next
+    if (!dialog.open) {
+      const focus = element(next === 'harvest' ? 'close' : next + '-tab')
+      focus.hidden = false
+      focus.autofocus = true
+      dialog.showModal()
+      focus.autofocus = false
+    }
     render(message)
+    if (switching) {
+      const x = next === 'shop' ? -10 : 10
+      motion(element(next === 'shop' ? 'goods' : 'pack'), [{ opacity: .6, translate: x + 'px' }, { opacity: 1, translate: '0' }], 170)
+    }
   }
 
   const picker = element('portion') as HTMLDialogElement
@@ -183,7 +150,7 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   }
   function chooseFood() {
     if (behavior.busy) return notify('等' + petName() + '忙完再来吧。')
-    if (player.bowl === 1) return notify('食盆已经满啦')
+    if (player.bowlFull) return notify('食盆已经满啦')
     element('portion-info').textContent = (player.bowl ? '还剩半盆' : '空食盆') + ' · 狗粮 ' + player.quantity('food') + ' 份'
     refill.textContent = player.refillAmount ? '添粮 ' + player.refillAmount + ' 份' : '去买狗粮'
     picker.showModal()
@@ -209,24 +176,10 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   window.addEventListener('resize', () => { if (picker.open) requestAnimationFrame(positionPicker) })
 
   function select(id: Item) {
-    const item = items[id]
-    if (page === 'shop') {
-      if (player.buy(id)) {
-        render(item.name + '已放入背包，花了 ' + item.price + ' 金币')
-        const row = rows.find(row => row.id === id)!
-        collect(row.icon)
-        motion(row.info, [{ color: '#42832a', scale: '1.08' }, { scale: '1' }], 350)
-      } else if (player.coins < item.price) {
-        render(`还差 ${item.price - player.coins} 金币，` + ((player.quantity('ball') || player.hasFrisbee) && player.playsLeft
-          ? '去背包陪' + petName() + '玩吧' : player.calendar(new Date()).available ? '去日历签到领金币吧' : '明天再来领金币吧'))
-        motion(dialog.querySelector('.purse')!, [0, -4, 4, -3, 2, 0].map(x => ({ translate: x + 'px' })), 270)
-      }
-      motion(feedback, [{ opacity: .4, translate: '0 4px' }, { opacity: 1, translate: '0' }], 170)
-      return
-    }
-    if (id === 'food' && player.bowl === 1) return render('食盆已经满啦')
-    if (!player.quantity(id)) return open('shop', '点击价格购买' + item.name)
-    if (id === 'ball') return play(id)
+    if (id === 'hint') return
+    if (id === 'food' && player.bowlFull) return render('食盆已经满啦')
+    if (!player.quantity(id)) return open('shop', undefined, id)
+    if (id === 'ball' || id === 'frisbee') return play(id)
     if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
     if (id === 'food') {
@@ -237,14 +190,13 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   }
 
   function play(toy: 'ball' | 'frisbee') {
-    if (toy === 'frisbee' && !player.hasFrisbee) return
     if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
     behavior.playWith(toy, () => {
       player.visit(new Date())
       reward('play')
       const earned = player.finishPlay(toy)
-      const message = earned ? '陪' + petName() + '玩耍  +' + daily.reward + ' 金币' : '今天的陪玩奖励已经领完啦'
+      const message = items[toy].name + ' −1 · ' + (earned ? '金币 +' + daily.reward : '今日陪玩奖励已领完')
       if (!dialog.open) notify(message)
       render(message)
     })
@@ -265,16 +217,13 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   element('wallet').hidden = false
   render()
   function hintShop(onReturn: () => void) {
+    fromAdventure = true
     dialog.addEventListener('close', () => {
-      element('bag-tab').hidden = false
+      fromAdventure = false
       onReturn()
     }, { once: true })
-    element('bag-tab').hidden = true
-    open('shop', '今日免费提示已用完，购买后关闭商店继续闯关')
-    const row = rows.find(row => row.id === 'hint')!
-    row.button.focus()
-    row.button.scrollIntoView({ block: 'nearest' })
-    pulse(row.icon)
+    open('shop', '购买后关闭商店，继续闯关', 'hint')
+    element('buy-product').focus()
   }
-  return { chooseFood, refresh: () => render(), hintShop }
+  return { chooseFood, refresh: () => render(), hintShop, openHarvest: () => open('harvest') }
 }

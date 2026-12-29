@@ -43,6 +43,19 @@ test('retired crops preserve sale value and harvest XP across reloads', () => {
   assert.equal(load().harvestCount('carrot'), 1)
 })
 
+test('selling a stack credits only the chosen crop once and preserves other stock', () => {
+  let raw = JSON.stringify({ version: 1, coins: 20, day: 0, plays: 0, bag: { food: 1, snack: 0, ball: 0 },
+    farm: { version: 2, plots: [null, null, null, null], produce: { carrot: 7, corn: 3 } } })
+  const load = () => new Player({ getItem: () => raw, setItem: (_, data) => { raw = data } })
+  const p = load()
+  for (const n of [0, -1, 1.5, 8, NaN]) assert(!p.sellCrop('carrot', n))
+  assert(p.sellCrop('carrot', 7))
+  assert(!p.sellCrop('carrot', 7))
+  assert.equal(load().coins, 48)
+  assert.equal(load().harvestCount('carrot'), 0)
+  assert.equal(load().harvestCount('corn'), 3)
+})
+
 test('expansion is sequential and blocked by level and balance', () => {
   let level = 3
   const p = new Player(undefined, () => level)

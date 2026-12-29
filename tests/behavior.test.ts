@@ -341,22 +341,22 @@ test('pouring is single-use, a two-bite meal settles each mouthful separately', 
   assert(s.behavior.startPour())
   assert(!s.behavior.startPour())
   step(s, 5)
-  assert.equal(s.station.level, .5)
+  assert.equal(s.station.level, 1)
   assert.equal(s.player.quantity('food'), 2)
   step(s, 4)
-  assert.equal(s.player.quantity('food'), 1)
-  assert.equal(s.station.level, 1)
+  assert.equal(s.player.quantity('food'), 0)
+  assert.equal(s.station.level, 2)
   step(s, 21)
-  assert.equal(s.station.level, .5)
+  assert.equal(s.station.level, 1)
   assert.equal(s.needs.satiety, 35)
   s.behavior.runTo({ x: 300, y: 300 })
   step(s, 40)
-  assert.equal(s.station.level, .5)
+  assert.equal(s.station.level, 1)
   assert.equal(s.meals(), 1)
 })
 
 test('appetite determines how many bites the dog takes and food waits for hunger', () => {
-  for (const [start, expected, remaining] of [[40, 70, 0], [70, 100, 0], [71, 86, .5], [85, 100, .5], [86, 86, 1]]) {
+  for (const [start, expected, remaining] of [[40, 70, 0], [70, 100, 0], [71, 86, 1], [85, 100, 1], [86, 86, 2]]) {
     const s = bowlScene()
     s.needs.satiety = start
     s.behavior.startPour()
@@ -388,7 +388,7 @@ test('hand feeding uses a snack at the current position and leaves the bowl alon
   s.behavior.offerSnack()
   step(s, 24)
   assert.deepEqual([s.pet.x, s.pet.y], [x, y])
-  assert.equal(s.player.bowl, 1)
+  assert.equal(s.player.bowl, 2)
   assert.equal(s.player.quantity('snack'), 0)
   assert.equal(s.needs.satiety, 87)
 })

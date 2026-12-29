@@ -4,9 +4,10 @@ import { meadow, type Trail } from './Adventure'
 import { crops, land, restoreFarm, retiredCropCredit, type Farm, type Crop } from './Farm'
 
 export const items = {
-  food: { name: '普通狗粮', price: 5, satiety: 30, image: 'bowls/food-bowl' },
+  food: { name: '普通狗粮', price: 5, satiety: 15, image: 'bowls/food-bowl' },
   snack: { name: '小零食', price: 10, satiety: 12, image: 'toys/bone' },
-  ball: { name: '玩具球', price: 80, image: 'toys/ball' },
+  ball: { name: '玩具球', price: 5, image: 'toys/ball' },
+  frisbee: { name: '飞盘', price: 5, image: 'toys/frisbee' },
   hint: { name: '闯关提示', price: 5, image: 'hint' },
 }
 export type Item = keyof typeof items
@@ -28,10 +29,11 @@ function localDay(date: Date) {
 
 const key = 'mofu-life.player.v1'
 type Save = {
-  version: 1
+  version: 1 | 2
   coins: number
   bowl?: number
-  bag: Record<Item, number>
+  // Missing on older saves and before the first use or purchase of the level 2 gift.
+  bag: Record<Exclude<Item, 'frisbee'>, number> & { frisbee?: number }
   day: number
   plays: number
   meadow?: number[]
@@ -46,7 +48,7 @@ function count(value: number) {
 
 export class Player {
   private data: Save = {
-    version: 1, coins: 200, bag: { food: 0, snack: 0, ball: 0, hint: 0 }, day: 0, plays: 0,
+    version: 2, coins: 200, bag: { food: 0, snack: 0, ball: 0, hint: 0 }, day: 0, plays: 0,
     stamp: { day: 0, step: 0, bonus: false },
     farm: restoreFarm(),
   }
@@ -56,9 +58,16 @@ export class Player {
       const raw = storage?.getItem(key)
       if (!raw) return
       const saved: Save = JSON.parse(raw)
-      if (saved?.version === 1 && count(saved.coins) && count(saved.day) && count(saved.plays)
-        && saved.plays <= daily.plays && typeof saved.bag?.food === 'number' && count(saved.bag.food * 2)
-        && count(saved.bag.snack) && count(saved.bag.ball) && saved.bag.ball <= 1) {
+      // Version 1 measured food in bowls. Preserve the number of bites in both places.
+      const oldFood = saved?.version === 1
+      if (oldFood && typeof saved.bag?.food === 'number') {
+        saved.bag.food *= 2
+        saved.bowl = typeof saved.bowl === 'number' ? saved.bowl * 2 : 0
+        saved.version = 2
+      }
+      if (saved?.version === 2 && count(saved.coins) && count(saved.day) && count(saved.plays)
+        && saved.plays <= daily.plays && count(saved.bag?.food)
+        && count(saved.bag.snack) && count(saved.bag.ball)) {
         this.data = saved
         const oldPlots = saved.farm?.version === undefined && Array.isArray(saved.farm?.plots) ? saved.farm.plots.length : 0
         if (oldPlots === 3 || oldPlots === 4) saved.coins += oldPlots === 3 ? 40 : 120
@@ -67,10 +76,11 @@ export class Player {
         if (Number.isSafeInteger(saved.coins + credit)) saved.coins += credit
         saved.farm = farm
         if (!count(saved.bag.hint)) saved.bag.hint = 0
+        if (saved.bag.frisbee !== undefined && !count(saved.bag.frisbee)) saved.bag.frisbee = 0
         if (!count(saved.hintDay ?? 0)) delete saved.hintDay
         if (saved.meadow && (!Array.isArray(saved.meadow) || saved.meadow.length > meadow.length
           || saved.meadow.some(n => !count(n) || n < 1 || n > 3))) delete saved.meadow
-        if (saved.bowl !== 0.5 && saved.bowl !== 1) this.data.bowl = 0
+        if (saved.bowl !== 1 && saved.bowl !== 2) this.data.bowl = 0
         const stamp = saved.stamp
         if (!stamp || !count(stamp.day) || !count(stamp.step) || stamp.step > week.length
           || Boolean(stamp.day) !== Boolean(stamp.step) || typeof stamp.bonus !== 'boolean') {
@@ -79,14 +89,15 @@ export class Player {
           this.data.stamp = { day: paid ? saved.day : 0, step: paid ? 1 : 0, bonus: paid && this.dailySnack }
           this.save()
         }
-        if (oldPlots || credit) this.save()
+        if (oldFood || oldPlots || credit) this.save()
       }
     } catch { /* Keep the starting balance when storage is unavailable or invalid. */ }
   }
 
-  // Bag and bowl share the same unit: one portion fills a whole bowl.
+  // One portion is one bite. A full bowl holds two.
   get bowl() { return this.data.bowl ?? 0 }
-  get refillAmount() { return Math.min(1 - this.bowl, this.quantity('food')) }
+  get bowlFull() { return this.bowl === 2 }
+  get refillAmount() { return Math.min(2 - this.bowl, this.quantity('food')) }
 
   refill() {
     const amount = this.refillAmount
@@ -98,8 +109,8 @@ export class Player {
   }
 
   takeBite(feed: (amount: number) => boolean) {
-    if (!this.bowl || !feed(items.food.satiety / 2)) return false
-    this.data.bowl = this.bowl - 0.5
+    if (!this.bowl || !feed(items.food.satiety)) return false
+    this.data.bowl = this.bowl - 1
     this.save()
     return true
   }
@@ -140,11 +151,13 @@ export class Player {
     return crops[id]
   }
 
-  sellCrop(id: Crop) {
+  sellCrop(id: Crop, amount = 1) {
     const n = this.harvestCount(id)
-    if (!n) return false
-    this.data.farm.produce[id] = n - 1
-    this.data.coins += crops[id].price
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > n) return false
+    const balance = this.coins + crops[id].price * amount
+    if (!Number.isSafeInteger(balance)) return false
+    this.data.farm.produce[id] = n - amount
+    this.data.coins = balance
     this.save()
     return true
   }
@@ -183,10 +196,13 @@ export class Player {
     this.save()
     return { stars, coins, xp, first, perfect, chapter }
   }
-  get hasFrisbee() { return this.level() >= unlocks.frisbee.level }
+  get frisbeeUnlocked() { return this.level() >= unlocks.frisbee.level }
   get dailySnack() { return this.level() >= unlocks.dailySnack.level }
   get playsLeft() { return daily.plays - this.data.plays }
-  quantity(id: Item) { return this.data.bag[id] }
+  quantity(id: Item) {
+    if (id === 'frisbee') return this.frisbeeUnlocked ? (this.data.bag.frisbee ?? 1) : 0
+    return this.data.bag[id]
+  }
 
   visit(date: Date) {
     const day = localDay(date)
@@ -219,10 +235,13 @@ export class Player {
     return { ...gift, snack }
   }
 
-  buy(id: Item) {
-    if (this.coins < items[id].price || (id === 'ball' && this.quantity(id))) return false
-    this.data.coins -= items[id].price
-    this.data.bag[id]++
+  buy(id: Item, amount = 1) {
+    if (!Number.isSafeInteger(amount) || amount < 1 || (id === 'frisbee' && !this.frisbeeUnlocked)) return false
+    const price = items[id].price * amount
+    const stock = this.quantity(id) + amount
+    if (this.coins < price || !Number.isSafeInteger(stock)) return false
+    this.data.coins -= price
+    this.data.bag[id] = stock
     this.save()
     return true
   }
@@ -235,12 +254,16 @@ export class Player {
   }
 
   finishPlay(toy: 'ball' | 'frisbee' = 'ball') {
-    const owned = toy === 'ball' ? this.quantity('ball') : this.hasFrisbee
-    if (!owned || !this.playsLeft) return false
-    this.data.plays++
-    this.data.coins += daily.reward
+    const stock = this.quantity(toy)
+    if (!stock) return false
+    this.data.bag[toy] = stock - 1
+    const earned = this.playsLeft > 0
+    if (earned) {
+      this.data.plays++
+      this.data.coins += daily.reward
+    }
     this.save()
-    return true
+    return earned
   }
 
   private save() {
