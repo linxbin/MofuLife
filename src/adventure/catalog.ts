@@ -11,7 +11,7 @@ export const games = {
     load: () => import('./trail/view'),
   },
   connect: {
-    title: '野餐连连看', level: 5, chapters: ['picnic'],
+    title: '野餐连连看', level: 3, chapters: ['picnic'],
     cover: ['farm/basket', 'farm/berry', 'farm/carrot'],
     intro: '连相同图案，可走外圈，最多拐两次。',
     rule: '配错 0～2 次得三星，3～5 次得两星。',

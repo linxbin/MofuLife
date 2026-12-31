@@ -88,7 +88,7 @@
 #trip-count { border-radius: 16px; color: #814619; background: #ffda7f; font-size: 13px; padding: 2px 9px }
 #trip-gift { font-size: 13px; text-shadow: 0 1px #fff8d6 }
 #trip-go { margin-top: 5px; background: #618338; box-shadow: 0 3px #496928; color: white; padding: 8px 18px; font-size: 14px; border-radius: 19px }
-#daily-trip:disabled, #game-cards button:disabled { cursor: default }
+#daily-trip:disabled { cursor: default }
 .adventure-heading, #hub-coins, .card-score { display: flex; align-items: center; justify-content: space-between }
 .adventure-heading { position: absolute; top: 17px; left: 14px }
 #hub-coins { gap: 5px; background: #f5e7bf; padding: 3px 10px 3px 4px; border-radius: 18px; font-size: 14px }
@@ -112,10 +112,25 @@
 [data-game=connect] img:nth-child(1) { height: 82%; left: 29%; bottom: 10% }
 [data-game=connect] img:nth-child(2) { height: 54%; left: 10%; bottom: 6%; rotate: -13deg }
 [data-game=connect] img:nth-child(3) { height: 62%; right: 7%; bottom: 7%; rotate: 15deg }
-#game-cards button:disabled .game-cover { filter: saturate(.65) }
 .card-score { justify-content: center; gap: 7px; margin-top: 4px; color: #5b7538; font-size: 13px }
 .card-score b { color: #a35b15 }
-#game-cards button:disabled .card-score { color: #886444 }
+.locked .card-score { color: #886444 }
+.game-lock, .game-cover i {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+}
+.game-lock { background: #fff5df80 }
+.game-lock svg { position: absolute; height: 43%; overflow: visible; filter: drop-shadow(0 2px 2px #72421c52) }
+.game-cover i { color: #fff49b; text-shadow: 0 1px 3px #bf6300; font: 18px/1 sans-serif }
+.game-lock.opening { animation: unlock-fade .4s .55s ease-in forwards }
+.opening .shackle { transform-origin: 12px 22px; animation: unlock-click .26s .25s ease-out forwards }
+.opening svg { animation: unlock-pop .64s .25s ease-in forwards }
+@keyframes unlock-click { to { transform: rotate(-32deg) } }
+@keyframes unlock-pop {
+  20% { transform: scale(.9) }
+  50% { transform: translateY(-6px) scale(1.15) }
+  to { transform: translateY(-16px) scale(.4); opacity: 0 }
+}
+@keyframes unlock-fade { to { opacity: 0 } }
 #adventure #hub-note:empty, #trip-gift:empty { display: none }
 #game-cards { margin-bottom: 5px }
 #landmarks[data-game=connect] { background: radial-gradient(ellipse at 33% 42%, #fce4a1, #d4d67c 70%, #b2be65) }

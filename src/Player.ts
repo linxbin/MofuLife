@@ -50,6 +50,7 @@ type Save = {
   plays: number
   meadow?: number[]
   adventures?: Progress
+  lastHubLevel?: number
   challenge?: Challenge
   hintDay?: number
   today?: Today
@@ -272,6 +273,16 @@ export class Player {
   }
 
   scores(id: Chapter): readonly number[] { return this.data.adventures?.[id] ?? [] }
+
+  openAdventureHub() {
+    const level = this.level()
+    const previous = this.data.lastHubLevel
+    if (previous !== level) {
+      this.data.lastHubLevel = level
+      this.save()
+    }
+    return { level, previousLevel: previous && count(previous) ? previous : 1 }
+  }
 
   unlocked(id: Chapter) {
     const game = games[chapters[id].game]

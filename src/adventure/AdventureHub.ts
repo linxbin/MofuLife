@@ -6,6 +6,42 @@ import { el, button, stars, type GameView, type Mount } from './view'
 import { chapterMap } from './ChapterMap'
 import { showResult } from './ResultPanel'
 
+const lockCover = `<span class="game-lock" aria-hidden="true">
+  <svg viewBox="0 0 48 52" fill="none" stroke="#80512f" stroke-width="3" stroke-linecap="round">
+    <g class="shackle">
+      <path d="M12 24V16a12 12 0 0 1 24 0v8" stroke-width="10"/>
+      <path d="M12 24V16a12 12 0 0 1 24 0v8" stroke="#fff4ce" stroke-width="5"/>
+    </g>
+    <rect x="4" y="19" width="40" height="30" rx="9" fill="#f1a444"/>
+    <rect x="5.5" y="20.5" width="37" height="23" rx="7.5" fill="#ffda78" stroke="none"/>
+    <path d="M10 27q1-3 5-3h7" stroke="#fff4bf"/>
+    <circle cx="24" cy="32" r="4" fill="#80512f" stroke="none"/>
+    <path d="M24 34v5" stroke-width="4"/>
+  </svg>
+</span>`
+
+function revealGame(cover: HTMLElement) {
+  const lock = cover.querySelector('.game-lock')!
+  lock.classList.add('opening')
+  lock.addEventListener('animationend', event => {
+    if (event.target === lock) lock.remove()
+  })
+  for (let i = 0; i < 8; i++) {
+    const star = document.createElement('i')
+    star.textContent = '★'
+    star.setAttribute('aria-hidden', 'true')
+    cover.append(star)
+    const angle = i * Math.PI / 4
+    const dx = Math.cos(angle) * 43
+    const dy = Math.sin(angle) * 43
+    star.animate([
+      { transform: 'scale(.2)', opacity: 0 },
+      { opacity: 1, offset: .25 },
+      { transform: `translate(${dx}%, ${dy}%) rotate(100deg) scale(1.2)`, opacity: 0 },
+    ], { duration: 620, delay: 510 + i % 2 * 70, easing: 'ease-out', fill: 'backwards' }).onfinish = () => star.remove()
+  }
+}
+
 export function setupAdventure(player: Player, assets: AssetManager, name: () => string,
   award: (xp: number) => string | undefined, refresh: () => void, hintShop: (done: () => void) => void) {
   const panel = el('adventure') as HTMLDialogElement
@@ -45,6 +81,7 @@ export function setupAdventure(player: Player, assets: AssetManager, name: () =>
     el('trip-go').textContent = !plan ? '等待日期更新' : done === 3 ? '已完成 ✓' : done ? '继续挑战 ›' : '开始挑战 ›'
     button('daily-trip').disabled = !plan || done === 3
     const cards = el('game-cards')
+    const { level, previousLevel } = player.openAdventureHub()
     cards.replaceChildren()
     for (const id of gameIds) {
       const game = games[id]
@@ -55,14 +92,24 @@ export function setupAdventure(player: Player, assets: AssetManager, name: () =>
       const count = scores.reduce((a, b) => a + b, 0)
       const card = document.createElement('button')
       card.dataset.game = id
-      card.disabled = locked
+      const reveal = !locked && !reduce.matches && previousLevel < game.level && !scores.length
+      card.classList.toggle('locked', locked)
       const status = locked ? 'Lv.' + game.level + ' 解锁' : scores.length === total ? '已通关' : '第 ' + (scores.length + 1) + ' 关'
       card.innerHTML = '<span class="game-cover">' + game.cover.map(path =>
         '<img alt="" src="' + import.meta.env.BASE_URL + path + '.png">').join('') +
-        '</span><strong>' + game.title + '</strong><span class="card-score">' + status +
+        (locked || reveal ? lockCover : '') + '</span><strong>' + game.title + '</strong><span class="card-score">' + status +
         (locked ? '' : '<b>★ ' + count + '/' + total * 3 + '</b>') + '</span>'
-      card.onclick = () => showMap(list.find(key => player.scores(key).length < chapters[key].levels.length) ?? list.at(-1)!)
+      card.onclick = () => {
+        if (locked) {
+          el('hub-note').textContent = '再升 ' + (game.level - level) + ' 级就能一起去野餐啦！'
+          if (!reduce.matches) card.querySelector('.game-lock svg')!.animate(
+            [0, -12, 10, -6, 4, 0].map(angle => ({ rotate: angle + 'deg' })), 380)
+          return
+        }
+        showMap(list.find(key => player.scores(key).length < chapters[key].levels.length) ?? list.at(-1)!)
+      }
       cards.append(card)
+      if (reveal) revealGame(card.querySelector('.game-cover')!)
     }
     el('hub-note').textContent = message
   }

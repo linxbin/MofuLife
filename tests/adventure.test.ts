@@ -248,7 +248,7 @@ test('all picnic boards clear without a paid reshuffle across many deals', () =>
 })
 
 test('picnic unlock, progress, shared hints and chapter reward are independent from meadow', () => {
-  let level = 4, raw = ''
+  let level = 2, raw = ''
   const date = new Date(2026, 11, 31)
   const load = () => new Player({ getItem: () => raw, setItem: (_, value) => { raw = value } }, () => level)
   assert(!load().completeAdventure(clearPicnic(0)))
@@ -296,12 +296,12 @@ test('a deadlock is repaired for free and the remaining items stay paired', () =
 })
 
 test('challenge keeps the chosen game sequence after level-up and rejects stale hints', () => {
-  let level = 4
+  let level = 2
   const player = new Player(undefined, () => level)
   const today = new Date(2026, 11, 31)
   const next = new Date(2027, 0, 1)
   const first = player.challenge(today, () => 0)!
-  level = 5
+  level = 3
   assert.deepEqual(player.challenge(today)?.stages.map(s => s.chapter), ['meadow', 'meadow', 'meadow'])
   const mixed = player.challenge(next, () => 0)!
   assert.deepEqual(mixed.stages.map(s => s.chapter), ['meadow', 'picnic', 'meadow'])

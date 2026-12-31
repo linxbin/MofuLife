@@ -23,7 +23,14 @@ export const mount: Mount = ({ board, reduce, change, finish }, chapter, index) 
     const tile = document.createElement('button')
     tile.innerHTML = '<span><img alt="" draggable="false"></span>'
     tile.setAttribute('aria-pressed', 'false')
-    tile.onclick = () => choose(i)
+    // A quick move to the next tile can send the click to the grid instead.
+    tile.onpointerdown = event => {
+      if (event.button === 0) choose(i)
+    }
+    tile.onclick = event => {
+      // Keyboard and assistive activation have no preceding pointer press.
+      if (event.detail === 0) choose(i)
+    }
     tile.onanimationend = e => {
       if (e.animationName === 'pair-miss') tile.classList.remove('miss')
     }
