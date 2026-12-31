@@ -3,12 +3,15 @@ import { itemImage } from '../Bag'
 import { catalog, items } from '../Player'
 import { crops, varieties, cells } from '../Farm'
 import { unlocks, xpGoal } from '../FamilyProfile'
+import type { AssetManager } from '../AssetManager'
 import type { Game } from '../Game'
+import { setupDebugActions } from './DebugActions'
 import { adventureLevel, applyDraft, farmLevel, resetSave, snapshot, type Session } from './DebugState'
 
 type Options = Session & {
   storage?: Storage
   game: Game
+  assets: AssetManager
   refresh(): void
   restart(): void
 }
@@ -24,7 +27,7 @@ export function setupDebugPanel(options: Options) {
   const panel = document.createElement('dialog')
   panel.id = 'debug-panel'
   panel.setAttribute('aria-labelledby', 'debug-title')
-  const pages = ['状态', '背包', '进度', '存档']
+  const pages = ['状态', '背包', '进度', '动作', '存档']
   const field = (id: string, label: string, image?: string) =>
     `<label>${image ? '<img alt="" src="' + image + '">' : ''}${label}
       <input type="number" inputmode="numeric" name="${id}" min="${id === 'level' ? 1 : 0}" required></label>`
@@ -33,6 +36,7 @@ export function setupDebugPanel(options: Options) {
   panel.innerHTML = `
     <div class="debug-head"><h2 id="debug-title">调试面板</h2><button id="debug-close" aria-label="关闭调试">×</button></div>
     <nav>${pages.map(title => '<button>' + title + '</button>').join('')}</nav>
+    <canvas id="debug-pet" aria-label="宠物动作" hidden></canvas>
     <div class="debug-body">
       <section>
         <div class="debug-grid">
@@ -62,6 +66,7 @@ export function setupDebugPanel(options: Options) {
         ${toggle('challenge', '重置每日挑战')}
         ${toggle('hint', '恢复免费提示')}
       </section>
+      <section id="debug-actions" hidden></section>
       <section hidden>
         <h3>重置本地存档</h3>
         <p>删除当前浏览器里的领养记录、物品和游戏进度。重置后需重新领养。</p>
@@ -81,6 +86,8 @@ export function setupDebugPanel(options: Options) {
   const bowl = panel.querySelector('select')!
   const tabs = panel.querySelectorAll<HTMLButtonElement>('nav button')
   const sections = panel.querySelectorAll('section')
+  const actions = setupDebugActions(panel.querySelector('canvas')!, el('actions'), options.assets)
+  const savePage = pages.indexOf('存档')
   const fields = ['level', 'xp', 'coins', 'bond', 'satiety', 'energy', 'mood'] as const
   const flags = ['land', 'mature', 'unlock', 'challenge', 'hint'] as const
   let before = snapshot(options)
@@ -91,7 +98,9 @@ export function setupDebugPanel(options: Options) {
     page = index
     tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)))
     sections.forEach((section, i) => { section.hidden = i !== index })
-    el('footer').hidden = el('level').hidden = index === 3
+    const playing = !el('actions').hidden
+    actions(playing)
+    el('footer').hidden = el('level').hidden = playing || index === savePage
     el('confirm').hidden = true
     el('reset').hidden = false
     el('error').textContent = ''
@@ -127,12 +136,16 @@ export function setupDebugPanel(options: Options) {
     bowl.selectedIndex = before.bowl
     input('mature').disabled = !player.plots.some(p => p && p.ready > Date.now())
     el('plots').textContent = player.plotCount + ' / ' + cells.length + ' 块'
-    show(page === 3 ? 0 : page)
+    show(page === savePage ? 0 : page)
     update()
     panel.showModal()
   }
   panel.oninput = update
-  panel.onclose = () => { if (!document.hidden && !panel.open) game.start() }
+  panel.onclose = () => {
+    if (panel.open) return
+    actions(false)
+    if (!document.hidden) game.start()
+  }
   el('close').onclick = el('cancel').onclick = () => panel.close()
   el('hungry').onclick = () => { input('satiety').value = '20'; update() }
   el('full').onclick = () => { input('satiety').value = '100'; update() }
@@ -172,7 +185,7 @@ export function setupDebugPanel(options: Options) {
     el('confirm').hidden = false
     el('keep').focus()
   }
-  el('keep').onclick = () => show(3)
+  el('keep').onclick = () => show(savePage)
   el('delete').onclick = () => {
     try {
       if (storage) resetSave(storage)

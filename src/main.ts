@@ -67,8 +67,7 @@ const game = new Game({
   anim.update(dt)
   if (!playing) {
     if (anim.finished) anim.replace('idle', Priority.Idle)
-    else if (anim.action === 'idle' && anim.actionElapsed > 3000) anim.replace('blink', Priority.Auto)
-    renderer.draw(dt)
+    renderer.draw(dt, undefined, station)
     return
   }
   needs.update(dt, anim.action)
@@ -126,12 +125,13 @@ async function start() {
       return up
     }, inventory.refresh, inventory.openHarvest)
     new PetInteraction(canvas, renderer, {
-      interact: special => current().interact(special),
+      interact: gesture => current().interact(gesture),
+      continueStroke: () => current().continueStroke(),
       runTo: point => current().runTo(point),
     }, inventory.chooseFood)
     if (import.meta.env.DEV) {
       void import('./dev/DebugPanel').then(({ setupDebugPanel }) => setupDebugPanel({
-        player, family, needs, storage, game,
+        player, family, needs, storage, game, assets,
         refresh() {
           ui.refresh()
           inventory.refresh()

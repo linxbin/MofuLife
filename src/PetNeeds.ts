@@ -13,7 +13,7 @@ const DECAY_PER_MINUTE = 0.025
 const HUNGER_THRESHOLD = 25
 // Extra satiety points per second of active play.
 const ACTIVITY_COST: Partial<Record<Action, number>> = {
-  run: 0.45, jump: 0.6, play: 0.4,
+  run: 0.45, jump: 0.6, play: 0.4, catch: 0.4,
 }
 const OFFLINE_CAP_MS = 8 * 60 * 60 * 1000
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -22,7 +22,7 @@ export class PetNeeds {
   satiety = STARTING_SATIETY
   energy = 100
   readonly feelings = new PetFeelings()
-  reunion: Reunion = 'look'
+  reunion: Reunion = 'idle'
   private awaySince?: number
   private saveElapsed = 0
 
@@ -42,7 +42,7 @@ export class PetNeeds {
     const cost = base + (ACTIVITY_COST[action] ?? 0)
     this.satiety = clamp(this.satiety - elapsed / 1000 * cost, 0, 100)
     const energyRate = action === 'sleep' ? 3 : action === 'lie' ? 1 :
-      action === 'run' ? -2 : action === 'jump' ? -2.5 : action === 'play' ? -4 : action === 'walk' ? -0.25 : 0.08
+      action === 'run' ? -2 : action === 'jump' ? -2.5 : action === 'play' || action === 'catch' ? -4 : action === 'walk' ? -0.25 : 0.08
     this.energy = clamp(this.energy + elapsed / 1000 * energyRate, 0, 100)
     this.feelings.update(elapsed, this.hungry, action === 'sleep' || action === 'lie')
     this.saveElapsed += elapsed

@@ -92,6 +92,96 @@ test('one tap locks a happy reaction and then starts wagging', () => {
   assert(['idle', 'jump'].includes(s.anim.action))
 })
 
+test('one continuous stroke sustains the pose without repeating wishes, speech or rewards', () => {
+  for (const bond of [0, 100]) {
+    const s = setup()
+    let touches = 0
+    s.needs.feelings.restore({ mood: 74, bond, day: 0, earnedToday: 0 })
+    s.behavior = new PetBehavior(s.anim, s.pet, s.needs, text => s.messages.push(text), undefined, () => touches++)
+    s.behavior.interact('stroke')
+    for (let i = 0; i < 40; i++) {
+      step(s, 2)
+      s.behavior.continueStroke()
+      assert.equal(s.anim.action, 'stroke')
+    }
+    assert.equal(s.anim.actionElapsed, 6400)
+    assert.equal(s.messages.length, 1)
+    assert.equal(touches, 1)
+    assert.equal(s.needs.feelings.bond, bond + 3)
+    step(s, 10)
+    assert.equal(s.anim.action, 'idle')
+  }
+})
+
+test('a resumed stroke works after a short pause but cannot interrupt a new chase', () => {
+  const s = setup()
+  s.behavior.interact('stroke')
+  step(s, 12)
+  assert.equal(s.anim.action, 'idle')
+  s.behavior.continueStroke()
+  assert.equal(s.anim.action, 'stroke')
+  assert.equal(s.messages.length, 1)
+  s.behavior.playWith('ball', () => {})
+  s.behavior.continueStroke()
+  assert.equal(s.anim.action, 'run')
+})
+
+test('short reunions and calm pauses leave room for sleep without awarding care', t => {
+  t.mock.method(Math, 'random', () => 0)
+  const s = setup()
+  s.behavior.reunite('idle', '小林')
+  step(s, 70)
+  assert.equal(s.anim.action, 'idle')
+  assert.equal(s.messages.length, 1)
+  assert.equal(s.needs.feelings.bond, 0)
+  step(s, 345)
+  assert.equal(s.anim.action, 'sleep')
+})
+
+test('holding sustains one gentle stroke and returns to sitting at any bond level', () => {
+  for (const bond of [0, 1000]) {
+    const s = setup()
+    s.needs.feelings.restore({ mood: 80, bond, day: 0, earnedToday: 0 })
+    const before = [s.pet.x, s.pet.y]
+    s.behavior.interact('hold')
+    step(s, 21)
+    assert.equal(s.anim.action, 'stroke')
+    step(s, 1)
+    assert.equal(s.anim.action, 'idle')
+    assert.equal(s.messages.length, 1)
+    assert.deepEqual([s.pet.x, s.pet.y], before)
+  }
+})
+
+test('a subdued pet responds gently to touch and accepts a new destination immediately', () => {
+  const s = setup()
+  s.needs.feelings.restore({ mood: 15, bond: 0, day: 0, earnedToday: 0 })
+  s.behavior.interact()
+  assert.equal(s.anim.action, 'stroke')
+  step(s, 10)
+  assert.equal(s.anim.action, 'idle')
+  s.behavior.interact('hold')
+  assert.equal(s.anim.action, 'stroke')
+  s.behavior.runTo({ x: 110, y: 300 })
+  assert.equal(s.anim.action, 'run')
+})
+
+test('the ball is part of the catch pose and an interrupted catch never spends a toy', () => {
+  const s = setup()
+  let plays = 0
+  for (const cancel of [true, false]) {
+    s.behavior.playWith('ball', () => plays++)
+    assert.equal(s.behavior.toyTarget?.toy, 'ball')
+    for (let i = 0; i < 25 && s.pet.target; i++) step(s, 1)
+    assert.equal(s.anim.action, 'catch')
+    assert.equal(s.behavior.toyTarget, undefined)
+    if (cancel) s.behavior.interact('stroke')
+    step(s, 12)
+    assert.equal(plays, cancel ? 0 : 1)
+    assert(!s.behavior.busy)
+  }
+})
+
 test('a sleeping dog opens its eyes, rises, then happily wags when touched', () => {
   const s = setup()
   step(s, 415)
@@ -120,7 +210,7 @@ test('a nearby click runs, then sits on the very frame the destination is reache
   assert.equal(s.anim.action, 'idle')
   assert.equal(s.pet.x, goal.x)
   step(s, 30)
-  assert(['idle', 'look', 'wag', 'jump'].includes(s.anim.action))
+  assert.equal(s.anim.action, 'idle')
   assert(s.pet.x >= goal.x)
 })
 
@@ -235,7 +325,7 @@ test('clicking the grass wakes a sleeping dog and restarts the inactivity timer'
   step(s, 1)
   assert.equal(s.anim.action, 'run')
   step(s, 16)
-  assert(['idle', 'look', 'wag', 'jump'].includes(s.anim.action))
+  assert.equal(s.anim.action, 'idle')
 })
 
 test('quiet time leads to sleep and a touch wakes the dog', () => {
@@ -284,7 +374,8 @@ test('a hungry dog walks to the bowl and asks, but only eats on a tap', () => {
   assert.equal(s.anim.action, 'walk')
   assert.deepEqual(s.pet.target, bowl)
   step(s, 13)
-  assert.equal(s.anim.action, 'look')
+  assert.equal(s.anim.action, 'idle')
+  assert.deepEqual([s.pet.x, s.pet.y], [bowl.x, bowl.y])
   assert.equal(s.messages.length, 1)
   assert.equal(s.needs.satiety, 20)
   s.behavior.feed(bowl)

@@ -1,5 +1,5 @@
 export type CareAction = 'pet' | 'food' | 'snack' | 'play'
-export type Reunion = 'look' | 'wag' | 'run' | 'jump' | 'cuddle'
+export type Reunion = 'idle' | 'wag' | 'run' | 'jump' | 'cuddle'
 export type FeelingsSave = {
   mood: number
   bond: number
@@ -15,7 +15,7 @@ const moodGain = { pet: 3, food: 5, snack: 15, play: 10 }
 const bondGain = { pet: 3, food: 5, snack: 5, play: 5 }
 const relations = ['初次相识', '渐渐熟悉', '好朋友', '形影不离', '家人']
 const thresholds = [100, 300, 600, 1000]
-const unlocks = ['摇尾巴迎接你', '主动跑来求摸摸', '和你说晚安悄悄话', '在长按时说出家人的悄悄话']
+const unlocks = ['摇着尾巴迎接你', '跑来邀请你摸头', '和你说晚安悄悄话', '用专属问候迎接你']
 const emotions = ['委屈', '低落', '平静', '开心', '兴奋']
 const dayKey = (now: number) => {
   const date = new Date(now)
@@ -91,6 +91,6 @@ export class PetFeelings {
     if (hours >= 24) return 'jump'
     if (hours >= 6) return 'run'
     if (hours >= 0.5 || this.hearts >= 2) return 'wag'
-    return 'look'
+    return 'idle'
   }
 }

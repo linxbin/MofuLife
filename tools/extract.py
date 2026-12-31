@@ -10,9 +10,7 @@ sheet = np.asarray(Image.open(root / 'art/originals/柴犬动画精灵图集.png
 assert sheet.shape == (1297, 1213, 4)
 _, labels, stats, _ = cv2.connectedComponentsWithStats((sheet[:, :, 3] >= 173).astype('uint8'))
 poses = {
-    'idle': [(173,50,1), (247,52,1,-6)],
-    'blink': [(833,670,1.10,-7)],
-    'look': [(700,688,1.11), (163,680,1.11,-2), (276,678,1.11,-2), (492,680,1.11), (378,680,1.1,-6)],
+    'idle': [(173,50,1)],
     'wag': [(173,766,1.18), (280,766,1.18), (389,764,1.18), (500,764,1.18)],
     'happy': [(635,580,1.08), (750,590,1.09)],
     'play': [(167,853,1.16), (262,851,1.16), (378,842,1.16,-3)],
@@ -22,6 +20,8 @@ poses = {
     'lie': [(163,425,1.1), (275,426,1.1), (388,428,1.1), (505,430,1.1)],
     'sleep': [(830,514,1.18), (634,509,1.17)],
     'rise': [(173,595,1.15), (271,581,1.14), (405,594,1.12), (518,598,1.1)],
+    'stroke': [(599,764,1), (717,765,1)],
+    'catch': [(961,851,1,-6)],
 }
 items = {
     'bowls/food-bowl': (165, 1218), 'bowls/water-bowl': (247, 1217),
@@ -36,16 +36,18 @@ items = {
 seen = set()
 
 
-def extract(name, sx, sy, folder):
+def extract(name, sx, sy, folder, min_area=600):
     label = labels[sy, sx]
     x, y, w, h, area = map(int, stats[label])
-    assert label and label not in seen and 600 < area < 7800, (name, area)
+    assert label and label not in seen and min_area < area < 7800, (name, area)
     seen.add(label)
     box = np.s_[y-2:y+h+2, x-2:x+w+2]
     pixels = sheet[box].copy()
     edge = cv2.dilate((labels[box] == label).astype('uint8'), np.ones((3,3),'uint8'))
     alpha = pixels[:,:,3].astype(float)
     pixels[:,:,3] = np.clip((alpha-62)*255/182, 0, 255) * edge
+    if name == 'catch/0':
+        pixels = pixels[:, ::-1].copy()
     pixels[pixels[:,:,3] == 0] = 0
     pixels[:,:,:3] = np.asarray(Image.fromarray(pixels[:,:,:3]).filter(
         ImageFilter.UnsharpMask(radius=0.75, percent=100, threshold=3)))
@@ -69,4 +71,5 @@ for pose in ('ready', 'bite', 'chew'):
 (out / 'frames.json').write_text(json.dumps(frames, indent=2) + chr(10))
 for name, (x, y) in items.items():
     extract(name, x, y, root / 'public' / 'items')
+extract('heart', 1112, 1027, out / 'effects', min_area=450)
 print(f'Extracted {len(frames)} poses and {len(items)} shared items at native pixel size')

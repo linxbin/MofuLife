@@ -31,7 +31,8 @@ export class PetBehavior {
   private playing?: { toy: 'ball' | 'frisbee', finish: () => void, distance: number }
   get busy() { return !!(this.feeding || this.playing || this.station?.pouring) }
   get toyTarget() {
-    if (!this.playing) return
+    // The catch pose already includes the ball between the paws.
+    if (!this.playing || this.anim.action === 'catch') return
     const goal = this.pet.target ?? this.pet
     const { toy, distance } = this.playing
     const left = Math.hypot(goal.x - this.pet.x, goal.y - this.pet.y)
@@ -66,7 +67,7 @@ export class PetBehavior {
     this.seekingFood = false
     this.pet.stop()
     this.pet.facing = 1
-    this.anim.replace('look', Priority.Auto, 100)
+    this.sit()
     this.say(choose(['肚子咕噜咕噜的……', '风里好像有饭香，能给我盛一点吗？']))
   }
 
@@ -91,7 +92,7 @@ export class PetBehavior {
     this.schedule(3500, 5200)
     const close = this.needs.feelings.hearts === 5
     const lines = {
-      look: '咦，是你呀！',
+      idle: '咦，是你呀！',
       wag: close ? '你回家啦！老地方，给你留了个位置。' : '我听见你的脚步声啦！',
       run: '你回来啦！我一听脚步声就知道是你。',
       jump: '终于等到你了！看我跳得多高！',
@@ -102,7 +103,7 @@ export class PetBehavior {
       : hour < 11 ? '早呀！我给你留了一块有阳光的草地。'
       : hour < 18 ? '你好呀，一起去草地上走走吧！' : '晚上好，今天过得怎么样？'
     this.say(owner + '，' + greeting, 'heart')
-    if (kind === 'look' || kind === 'wag') {
+    if (kind === 'idle' || kind === 'wag') {
       this.anim.replace(kind, Priority.Auto, 110)
       return
     }
@@ -188,7 +189,7 @@ export class PetBehavior {
     const side = this.pet.x < width / 2 ? 1 : -1
     const target = this.pet.limit({ x: this.pet.x + side * 165, y: height * between(0.73, 0.87) })
     this.playing = { toy, finish, distance: Math.hypot(target.x - this.pet.x, target.y - this.pet.y) }
-    this.anim.replace(this.pet.go(target, true) ? 'run' : 'play', Priority.User, 80)
+    this.anim.replace(this.pet.go(target, true) ? 'run' : toy === 'ball' ? 'catch' : 'play', Priority.User, 80)
     this.say(toy === 'ball' ? '小球滚到草丛里啦！' : '飞起来啦！看我追上它！', 'heart')
   }
   startPour() {
@@ -200,7 +201,7 @@ export class PetBehavior {
     this.lastTouch = this.anim.elapsed
     const point = this.bowlApproach?.()
     if (point) this.pet.facing = point.x < this.pet.x ? -1 : 1
-    this.anim.replace('look', Priority.User, 80)
+    this.sit()
     return true
   }
 
@@ -258,7 +259,7 @@ export class PetBehavior {
     this.greeting = undefined
     this.playing = undefined
     this.seekingFood = false
-    if (this.eating || this.anim.action === 'play') this.sit()
+    if (this.eating || this.anim.action === 'play' || this.anim.action === 'catch') this.sit()
     this.feeding = undefined
     this.nextMeal = this.anim.elapsed + 10000
     this.lastTouch = this.anim.elapsed
@@ -271,7 +272,19 @@ export class PetBehavior {
     this.arrivedAt = undefined
     this.anim.replace('run', Priority.User, 65)
   }
-  interact(special = false) {
+  // Movement within one stroke sustains the pose without counting more care actions.
+  continueStroke() {
+    if (this.anim.action !== 'stroke') {
+      // Resume after a pause, but never pull the dog out of a new activity.
+      if (this.busy || this.pet.target || this.resting ||
+          !['wag', 'idle'].includes(this.anim.action)) return
+      this.anim.replace('stroke', Priority.Locked, 90)
+    }
+    this.lastTouch = this.anim.elapsed
+    this.lockedUntil = this.anim.elapsed + 780
+  }
+
+  interact(gesture: 'tap' | 'stroke' | 'hold' = 'tap') {
     this.greeting = undefined
     this.playing = undefined
     this.seekingFood = false
@@ -290,14 +303,20 @@ export class PetBehavior {
       this.say('嗯……是谁把春风带来了？', 'heart')
       return
     }
-    this.anim.play('happy', Priority.Locked, 95)
-    this.lockedUntil = now + (special ? 1700 : 1000)
+    this.wakingForTouch = false
     const feelings = this.needs.feelings
-    const response = special && feelings.hearts === 5 ? '你一抱我，我就知道到家啦。'
-      : feelings.subdued ? '再陪我坐一会儿，好吗？'
-      : feelings.hearts >= 4 ? '嗯，就是这里。再挠挠耳朵吧。'
-      : special ? '你的手暖暖的，像晒过太阳。' : '呀，我听见啦。一起去追蝴蝶吗？'
-    this.say(response, special ? 'petal' : 'heart')
+    if (gesture === 'hold' || gesture === 'stroke' || feelings.subdued) {
+      this.anim.replace('stroke', Priority.Locked, 90)
+      this.lockedUntil = now + (gesture === 'hold' ? 1700 : 780)
+      const message = feelings.subdued ? '嗯……这样好多了。'
+        : gesture === 'hold' ? feelings.hearts === 5 ? '你一抱我，我就知道到家啦。' : '你的手暖暖的。'
+        : '嗯，就是这里。'
+      this.say(message, 'heart')
+    } else {
+      this.anim.replace('happy', Priority.Locked, 95)
+      this.lockedUntil = now + 1000
+      this.say(feelings.hearts >= 4 ? '我就知道是你。' : '呀，我听见啦。一起去追蝴蝶吗？', 'heart')
+    }
     this.schedule(2300, 4800)
   }
   nap() {
@@ -316,7 +335,7 @@ export class PetBehavior {
     const feelings = this.needs.feelings
     if (this.station?.pouring) {
       if (this.station.update(this.anim.elapsed - this.pourTick)) {
-        if (this.anim.action === 'look') {
+        if (this.anim.action === 'idle') {
           this.anim.replace('wag', Priority.Auto, 75)
           this.say(this.station.bites ? '听见狗粮落下的声音啦！' : '先留在这里，饿了再来吃。', 'heart')
           this.nextMeal = now + 500
@@ -339,7 +358,7 @@ export class PetBehavior {
     }
     if (this.playing) {
       if (this.pet.target) return
-      if (this.anim.action === 'run') this.anim.replace('play', Priority.User, 85)
+      if (this.anim.action === 'run') this.anim.replace(this.playing.toy === 'ball' ? 'catch' : 'play', Priority.User, 85)
       if (!this.anim.finished) return
       const { finish } = this.playing
       this.playing = undefined
@@ -391,13 +410,18 @@ export class PetBehavior {
         return
       }
     }
+    if (this.anim.action === 'stroke') {
+      if (now < this.lockedUntil) return
+      this.sit()
+      return
+    }
     if (this.anim.action === 'happy') {
       if (!this.anim.finished || now < this.lockedUntil) return
       this.anim.play('wag', Priority.User, 105)
       return
     }
     if (this.anim.action === 'wag' && this.anim.actionElapsed >= 1500) {
-      if (this.anim.priority === Priority.User && Math.random() < 0.22) {
+      if (this.anim.priority === Priority.User && !this.needs.tired && !feelings.subdued && Math.random() < 0.22) {
         this.jump(Priority.User)
         this.schedule(3000, 5200)
       } else this.sit()
@@ -429,10 +453,6 @@ export class PetBehavior {
       this.pet.stop()
       this.anim.play('idle', Priority.Auto, 120)
       this.schedule(3100, 5600)
-    }
-    if ((this.anim.action === 'look' || this.anim.action === 'blink') && this.anim.finished) {
-      this.anim.play('idle', Priority.Idle, 100)
-      this.schedule(3700, 7100)
     }
     if (this.anim.action === 'play' && this.anim.finished) {
       this.anim.play('idle', Priority.Auto, 100)
@@ -472,21 +492,25 @@ export class PetBehavior {
           && (feelings.hearts >= 3 || feelings.subdued)) {
         this.nextInvitation = now + between(65000, 110000)
         const cuddle = feelings.subdued || Math.random() < .5
-        this.anim.replace(cuddle ? 'look' : 'play', Priority.Auto, 100)
-        this.say(cuddle ? '手借我一下好吗？想蹭蹭。' : '来追我呀，看看谁先跑到树荫下！', 'heart')
+        if (!feelings.subdued) this.anim.replace(cuddle ? 'wag' : 'play', Priority.Auto, 100)
+        this.say(cuddle ? '可以摸摸我的头吗？' : '来追我呀，看看谁先跑到树荫下！', 'heart')
         this.schedule(4200, 6800)
         return
       }
-      const action = this.needs.tired || feelings.subdued ? choose(['look', 'blink'] as const)
-        : this.arrivedAt && now >= this.arrivedAt
-        ? choose(['look', 'wag', 'jump'] as const)
-        : feelings.mood >= 90 ? choose(['wag', 'play', 'jump', 'jump', 'dash', 'wander'] as const)
-        : feelings.mood < 70 ? choose(['look', 'blink', 'wander', 'wag'] as const)
-        : choose(['look', 'blink', 'wag', 'wander', 'wander', 'play', 'jump'] as const)
-      this.arrivedAt = undefined
+      // Leave quiet moments between activities, especially after reaching a destination.
+      if (this.arrivedAt || this.needs.tired || feelings.subdued) {
+        this.arrivedAt = undefined
+        this.schedule(3700, 7100)
+        return
+      }
+      const action = feelings.mood >= 90 ? choose(['wag', 'play', 'jump', 'jump', 'dash', 'wander'] as const)
+        : feelings.mood < 70 ? choose(['idle', 'idle', 'wander', 'wag'] as const)
+        : choose(['idle', 'idle', 'wag', 'wander', 'wander', 'play', 'jump'] as const)
+      if (action === 'idle') {
+        this.schedule(3700, 7100)
+        return
+      }
       const lines = {
-        look: '那朵云，像一只在散步的小狐狸。',
-        blink: '阳光暖融融的，我眯一下眼睛。',
         wag: '青草的味道，今天也很新鲜呀。',
         dash: '风来了！我去追一小段！',
         wander: '我们去草叶闪闪发亮的地方看看吧。',

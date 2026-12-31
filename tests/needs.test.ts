@@ -84,7 +84,7 @@ test('wish affection shares the care limit and preserves the next milestone afte
 })
 
 test('absence has five greetings, applies once and preserves long-term affection', () => {
-  for (const [hours, greeting] of [[0.1,'look'],[0.5,'wag'],[6,'run'],[24,'jump'],[72,'cuddle'],[720,'cuddle']] as const) {
+  for (const [hours, greeting] of [[0.1,'idle'],[0.5,'wag'],[6,'run'],[24,'jump'],[72,'cuddle'],[720,'cuddle']] as const) {
     let now = 0
     const storage = new MemoryStorage()
     const pet = new PetNeeds(storage, () => now)
