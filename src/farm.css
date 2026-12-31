@@ -32,11 +32,7 @@
 }
 #farm-dock #basket { grid-column: 5 }
 #farm-dock button:hover:not(:active) { transform: none }
-#farm-dock svg, #farm-dock img { filter: drop-shadow(0 1px 0 #b16e353b) }
-@media (prefers-reduced-motion: no-preference) {
-  #farm-back svg { transition: translate .16s ease-out }
-  #farm-back:active svg { translate: -3px 0 }
-}
+#farm-dock img { filter: drop-shadow(0 1px 0 #b16e353b) }
 #homestead { position: absolute; inset: 0; max-width: 880px; margin: auto; overflow: hidden }
 #homestead img { position: absolute; object-fit: contain }
 #homestead .buildings { width: min(102%,70svh); left: 50%; translate: -50% 0; bottom: 65%; max-height: 24svh }

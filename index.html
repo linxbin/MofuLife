@@ -68,11 +68,8 @@
         </div>
         <div id="farm-nav">
           <nav id="farm-dock" aria-label="农场快捷操作">
-            <button id="farm-back" aria-label="返回庭院">
-              <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
-                <path d="M12.5 4.2Q12.5 2.4 11 3.6L2.7 11Q1.4 12.2 2.7 13.4L11 20.5Q12.5 21.8 12.5 20V16Q21 15.4 24.4 23Q25.3 24.4 25.5 22.5Q26.2 9 12.5 8.3Z" fill="#f5af50" stroke="#794327" stroke-width="2"/>
-                <path d="M5.7 11.8 10 8M14 10.8Q19.3 11.4 21.4 14.8" stroke="#ffe6a0" stroke-width="2"/>
-              </svg>
+            <button id="farm-back" class="back-button" aria-label="返回庭院">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><use href="#back-arrow"/></svg>
               庭院
             </button>
             <button id="basket" aria-haspopup="dialog"><img src="/farm/basket.png" alt="">背包</button>
@@ -101,7 +98,12 @@
           <p id="hub-note" role="status"></p>
         </section>
         <section id="meadow" hidden>
-          <div class="chapter-line"><button id="hub-back">‹ 冒险</button><span id="chapter-title"></span><b id="map-tally"></b></div>
+          <div class="chapter-line">
+            <button id="hub-back" class="back-button" aria-label="返回冒险">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><use href="#back-arrow"/></svg>冒险
+            </button>
+            <span id="chapter-title"></span><b id="map-tally"></b>
+          </div>
           <div id="landmarks">
             <svg viewBox="0 0 310 362" aria-hidden="true">
               <defs>
@@ -129,7 +131,13 @@
           <button id="depart" class="go"></button>
         </section>
         <section id="puzzle" hidden>
-          <div class="chapter-line"><button id="map-back">‹ 地图</button><button id="trail-stars" aria-controls="trail-tip"></button></div>
+          <div class="chapter-line">
+            <button id="map-back" class="back-button">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><use href="#back-arrow"/></svg>
+              <span id="map-back-label">地图</span>
+            </button>
+            <button id="trail-stars" aria-controls="trail-tip"></button>
+          </div>
           <div id="trail-play">
           <div id="game-board"></div>
           <p id="trail-tip" role="status"></p>
@@ -155,6 +163,10 @@
         </section>
       </dialog>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <symbol id="back-arrow" viewBox="0 0 28 28" fill="none" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M12.5 4.2Q12.5 2.4 11 3.6L2.7 11Q1.4 12.2 2.7 13.4L11 20.5Q12.5 21.8 12.5 20V16Q21 15.4 24.4 23Q25.3 24.4 25.5 22.5Q26.2 9 12.5 8.3Z" fill="#f5af50" stroke="#794327" stroke-width="2"/>
+          <path d="M5.7 11.8 10 8M14 10.8Q19.3 11.4 21.4 14.8" stroke="#ffe6a0" stroke-width="2"/>
+        </symbol>
         <symbol id="paw" viewBox="0 0 32 32">
           <ellipse cx="5" cy="13" rx="3.4" ry="4.7" transform="rotate(-25 5 13)"/>
           <ellipse cx="12" cy="7" rx="3.4" ry="4.8"/>

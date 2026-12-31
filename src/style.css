@@ -19,6 +19,11 @@ button { font: inherit; font-weight: 600; color: inherit; background: none; padd
 button:focus-visible { outline: 3px solid #5487a0; outline-offset: 2px }
 button { position: relative; transition: transform .18s cubic-bezier(.22,1.6,.45,1), filter .14s, box-shadow .14s, background-color .14s }
 button::after { content: ''; position: absolute; inset: -4px -2px; border-radius: inherit }
+.back-button svg { pointer-events: none; filter: drop-shadow(0 1px 0 #b16e353b) }
+@media (prefers-reduced-motion: no-preference) {
+  .back-button svg { transition: translate .16s ease-out }
+  .back-button:active svg { translate: -3px 0 }
+}
 @media (hover: hover) and (pointer: fine) {
   button:enabled:hover { transform: translateY(-2px) scale(1.035); filter: brightness(1.045) }
   #wallet button:enabled:hover svg { transform: rotate(-5deg) }

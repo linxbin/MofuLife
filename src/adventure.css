@@ -3,7 +3,13 @@
 #exit-trail { position: absolute; top: 8px; right: 7px; width: 42px; height: 42px; font: 25px/1 sans-serif }
 .chapter-line { display: flex; align-items: center; justify-content: space-between; min-height: 38px; color: #647b3f; font-size: 14px; font-weight: 700; margin: 0 5px 5px }
 .chapter-line b, #trail-stars { color: #99571e; border-radius: 20px; background: #ffe6a0; padding: 4px 12px; letter-spacing: 1px }
-#map-back, #hub-back { padding: 9px 10px; background: #f0e3bd; border-radius: 18px }
+#adventure .back-button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 40px;
+  padding: 0 13px 0 10px; border-radius: 20px; background: #faedcf; color: #765333;
+  box-shadow: none; transform: none; filter: none;
+}
+#adventure .back-button svg { width: 22px; height: 22px; filter: none }
+#adventure .back-button:active { background: #f4dfb3 }
 #landmarks, #trail { border-radius: 20px; box-shadow: 0 0 0 3px #fffef2, 0 4px 0 #cdab68; margin: auto; width: 100% }
 #landmarks { position: relative; isolation: isolate; aspect-ratio: 310/362; max-width: 51dvh; background: radial-gradient(ellipse at 33% 42%, #d8e990, #a6cd71 75%, #90b968) }
 #landmarks svg { display: block; position: absolute; width: 100%; height: 100%; inset: 0; border-radius: inherit }
@@ -135,7 +141,6 @@
 #game-cards { margin-bottom: 5px }
 #landmarks[data-game=connect] { background: radial-gradient(ellipse at 33% 42%, #fce4a1, #d4d67c 70%, #b2be65) }
 #chapter-title select { border: 0; background: #fff6dd; color: inherit; font: inherit }
-#hub-back, #map-back { min-height: 40px }
 #landmarks { margin: 10px auto 7px }
 
 /* The outer margin leaves room for a route around a full board. */

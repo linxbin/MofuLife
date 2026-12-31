@@ -145,7 +145,9 @@ export function setupAdventure(player: Player, assets: AssetManager, name: () =>
     const current = daily ? player.challenge(new Date()) : undefined
     el('adventure-title').textContent = current ? '挑战 ' + (current.done + 1) + '/3 · ' + games[game].title :
       '第 ' + (index + 1) + ' 关 · ' + levels[index].name
-    button('map-back').textContent = daily ? '‹ 冒险' : '‹ 地图'
+    const destination = daily ? '冒险' : '地图'
+    el('map-back-label').textContent = destination
+    button('map-back').setAttribute('aria-label', '返回' + destination)
     button('map-back').onclick = () => daily ? showHub() : showMap(id)
     el('won').hidden = true
     el('trail-play').hidden = false
