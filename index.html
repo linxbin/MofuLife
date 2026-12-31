@@ -88,9 +88,20 @@
       </dialog>
       <dialog id="adventure" aria-labelledby="adventure-title">
         <button id="exit-trail" aria-label="返回庭院">×</button>
-        <h2 id="adventure-title">阳光草地</h2>
-        <section id="meadow">
-          <div class="chapter-line">第一章 <b id="map-tally"></b></div>
+        <h2 id="adventure-title">冒险</h2>
+        <section id="adventure-hub">
+          <button id="daily-trip">
+            <span class="trip-title">每日挑战 <small id="trip-count"></small></span>
+            <span id="trip-gift"></span>
+            <strong id="trip-go"></strong>
+            <img src="/shiba/jump/2.png" alt="">
+          </button>
+          <div class="adventure-heading"><span id="hub-coins"><i class="coin"></i><b></b></span></div>
+          <div id="game-cards"></div>
+          <p id="hub-note" role="status"></p>
+        </section>
+        <section id="meadow" hidden>
+          <div class="chapter-line"><button id="hub-back">‹ 冒险</button><span id="chapter-title"></span><b id="map-tally"></b></div>
           <div id="landmarks">
             <svg viewBox="0 0 310 362" aria-hidden="true">
               <defs>
@@ -115,15 +126,13 @@
               <image href="/shiba/happy/0.png" x="174" y="246" width="44" height="46"/>
             </svg>
           </div>
-          <p id="map-caption"></p>
           <button id="depart" class="go"></button>
         </section>
         <section id="puzzle" hidden>
-          <div class="chapter-line"><button id="map-back">‹ 地图</button><b id="trail-stars"></b></div>
+          <div class="chapter-line"><button id="map-back">‹ 地图</button><button id="trail-stars" aria-controls="trail-tip"></button></div>
           <div id="trail-play">
-          <canvas id="trail" width="720" height="720" tabindex="0" aria-label="上下左右键或点亮格带柴犬回家，退格键撤回"></canvas>
+          <div id="game-board"></div>
           <p id="trail-tip" role="status"></p>
-          <div id="trail-rule"></div>
           <div id="tools"><button id="undo">撤回</button><button id="retry">重来</button><button id="clue" class="go">提示</button></div>
           </div>
           <div id="won" hidden role="status">
@@ -157,9 +166,8 @@
       <dialog id="checkin" aria-labelledby="check-title">
         <button id="close-checkin" aria-label="关闭签到">×</button>
         <h2 id="check-title">每日签到</h2>
-        <p>攒满七枚爪印，再开新一页。漏签也会保留哦！</p>
         <ol id="stamps"></ol>
-        <div class="daily-food"><img src="/items/bowls/food-bowl.png" alt="">每天都有 3 份狗粮<span id="extra-snack"></span></div>
+        <div class="daily-food"><img src="/items/bowls/food-bowl.png" alt="">每日狗粮 ×3<span id="extra-snack"></span></div>
         <div id="check-result" role="status"></div>
         <button id="claim" autofocus>签到领取</button>
       </dialog>
@@ -217,21 +225,20 @@
         <ul id="wish-list"></ul>
         <p id="wish-pay"></p>
         <p id="wish-find"></p>
-        <p id="wish-end"></p>
       </dialog>
       <dialog id="family" aria-label="我的伙伴">
         <button id="dismiss" aria-label="关闭档案" hidden>×</button>
         <form id="welcome">
           <div class="eyebrow">Mofu Life</div>
           <h1 id="hello">欢迎来到小院</h1>
-          <p id="intro">草地上的小家伙在等你。怎么称呼你呢？</p>
+          <p id="intro">怎么称呼你呢？</p>
           <input id="owner" aria-label="你的昵称" placeholder="你的昵称" maxlength="12" autocomplete="nickname" required pattern=".*\S.*">
           <button class="primary">认识小柴犬</button>
         </form>
         <form id="adoption" hidden>
           <div class="eyebrow">初次见面 · 柴犬</div>
           <h1 id="meet"></h1>
-          <p>这只小柴犬爱晒太阳，也爱追球。<br>想给它起个什么名字？</p>
+          <p>给小柴犬取个名字吧。</p>
           <div class="naming"><input id="nickname" aria-label="柴犬名字" value="小柴犬" maxlength="12" required pattern=".*\S.*"><button type="button" id="random">换一个</button></div>
           <button class="primary" id="adopt">确认领养</button>
           <button type="button" id="back">修改昵称</button>
@@ -252,12 +259,16 @@
             <span><span id="hearts" aria-hidden="true"></span><b id="relation"></b></span>
             <span>心情 <b id="emotion"></b></span>
           </div>
-          <div class="stat bond-stat">亲密度 <progress id="bond" aria-label="亲密度"></progress><b id="bond-value"></b></div>
-          <div id="bond-next"></div>
+          <div class="stat">亲密度 <progress id="bond" aria-label="亲密度"></progress><b id="bond-value"></b></div>
           <div class="stat">经验值 <progress id="xp" aria-label="经验值"></progress><b id="xp-value"></b></div>
-          <div class="growth-note"><span id="care-left"></span><b id="next-unlock"></b></div>
           <div class="stat">饱腹度 <progress id="satiety" max="100" aria-label="饱腹度"></progress><b id="satiety-value"></b></div>
           <div class="stat">精力 <progress id="energy" max="100" aria-label="精力"></progress><b id="energy-value"></b></div>
+          <details class="growth-note">
+            <summary>成长详情</summary>
+            <div id="care-left"></div>
+            <div id="bond-next"></div>
+            <div id="next-unlock"></div>
+          </details>
           <p id="tip"></p>
           <button id="memory" class="primary">领养纪念卡</button>
         </section>

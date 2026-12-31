@@ -45,10 +45,9 @@ export function setupWishes(player: Player, needs: PetNeeds, yard: PetBehavior, 
       li.append(img, title, value)
       return li
     }))
-    el('wish-pay').textContent = '每个心愿自动获得 ' + wishGift.coins + ' 金币、' + wishGift.xp + ' 经验\n亲密度 +' +
-      wishGift.bond + '，计入每日 25 点上限'
-    el('wish-end').textContent = count === goals.length ? '今天的小心愿都实现啦，明天见！' : '明天会有新的心愿，慢慢来就好。'
-    el('wish-find').textContent = player.discovery ? '今天在庭院发现了礼物 · ' + finds[player.discovery][1] : ''
+    el('wish-pay').textContent = count === goals.length ? '心愿都实现啦！' :
+      '每项 +' + wishGift.coins + ' 金币 · +' + wishGift.xp + ' 经验 · 最多 +' + wishGift.bond + ' 亲密度'
+    el('wish-find').textContent = player.discovery ? '庭院发现 · ' + finds[player.discovery][1] : ''
   }
 
   function sync(date = new Date()) {

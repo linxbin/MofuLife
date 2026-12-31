@@ -1,9 +1,8 @@
 #calendar.pending::before { content: ''; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border: 2px solid #fff8e4; border-radius: 50%; background: #df5644; box-shadow: 0 1px 2px #a55a3b66 }
 #checkin { text-align: center; color: #67492f; padding: 20px 17px 17px }
 #close-checkin { position: absolute; right: 7px; top: 7px; width: 40px; height: 40px; font: 25px/1 sans-serif; color: #866544 }
-#check-title { font-size: 21px; margin: 0; letter-spacing: .06em }
+#check-title { font-size: 21px; margin: 0 0 14px; letter-spacing: .06em }
 #check-title::before, #check-title::after { content: '✿'; color: #dba041; font-size: 15px; margin: 0 12px; vertical-align: 2px }
-#checkin p { font-size: 13px; margin: 7px auto 16px; color: #7b654a }
 #stamps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 0; margin: 0; list-style: none }
 #stamps li { display: flex; position: relative; flex-direction: column; justify-content: center; align-items: center; gap: 4px; font-size: 13px; border-radius: 15px; border: 1.5px dashed #dec69a; min-height: 110px; color: #795536; background: #fffdf4 }
 #stamps b { font-size: 13px }
@@ -18,10 +17,11 @@
 #stamps .stamp { display: none; position: absolute; right: 4px; top: 5px; width: 23px; height: 23px; transform: rotate(15deg); fill: #cf6547; filter: drop-shadow(0 1px 0 #fff) }
 #stamps .signed .stamp { display: block }
 #stamps li:last-child .stamp { right: auto; left: 42px; top: 2px; background: #fff9dd; padding: 2px; border-radius: 50% }
-.daily-food { margin: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px }
+.daily-food:not([hidden]) { margin: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px }
 .daily-food img { width: 32px }
-#check-result { margin: 8px 0 12px; color: #526d36; font-size: 13px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere }
-#claim { background: #6a8845; box-shadow: inset 0 -3px #4f6a33; font-size: 16px; color: white; width: 100%; min-height: 47px; border-radius: 16px }
+#check-result { margin: 8px 0 0; color: #526d36; font-size: 13px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere }
+#check-result:empty { display: none }
+#claim { margin-top: 12px; background: #6a8845; box-shadow: inset 0 -3px #4f6a33; font-size: 16px; color: white; width: 100%; min-height: 47px; border-radius: 16px }
 #claim:disabled { color: #67744a; background: #e5e8ca; box-shadow: inset 0 -2px #d2d7ac; cursor: default }
 @media (prefers-reduced-motion: no-preference) {
   #stamps .fresh .stamp { animation: paw-in .42s ease-out }
@@ -31,11 +31,11 @@
   #checkin { padding-inline: 10px }
   #stamps { gap: 6px }
   #stamps .stamp { width: 19px; height: 19px; top: 2px; right: 2px }
-  #checkin p, .daily-food, #check-result { font-size: 12px }
+  #check-result { font-size: 13px }
   #pet-name { max-width: min(19vw, calc(100vw - 279px)) }
 }
 @media (max-height: 590px) {
   #stamps li { min-height: 94px }
-  #checkin p { margin: 4px 0 10px }
+  #check-title { margin-bottom: 10px }
   #checkin { padding-block: 12px }
 }

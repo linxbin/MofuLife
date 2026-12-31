@@ -1,0 +1,12 @@
+[
+  { "name": "打开野餐篮", "cols": 4, "rows": 4, "kinds": 4 },
+  { "name": "草莓与南瓜", "cols": 4, "rows": 4, "kinds": 5 },
+  { "name": "树荫下的午餐", "cols": 4, "rows": 5, "kinds": 5 },
+  { "name": "藏起来的骨头", "cols": 4, "rows": 5, "kinds": 6 },
+  { "name": "草地上的玩具", "cols": 4, "rows": 6, "kinds": 6 },
+  { "name": "小熊也来了", "cols": 4, "rows": 6, "kinds": 7 },
+  { "name": "野餐派对", "cols": 5, "rows": 6, "kinds": 7 },
+  { "name": "风车转呀转", "cols": 5, "rows": 6, "kinds": 8 },
+  { "name": "落日大餐", "cols": 6, "rows": 6, "kinds": 8 },
+  { "name": "满满一篮", "cols": 6, "rows": 6, "kinds": 9 }
+]

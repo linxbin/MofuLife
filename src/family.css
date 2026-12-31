@@ -31,8 +31,10 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #family #days, #family #since { color: #766047 }
 #family #tip { color: #627744; margin-bottom: 0; font-size: 13px }
 .stat { display: grid; align-items: center; grid-template-columns: 52px 1fr minmax(58px,auto); text-align: left; gap: 5px; font-size: 14px; margin: 15px 0 }
-.growth-note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; font-size: 12px; margin-top: -8px; color: #795933 }
-.growth-note b { color: #526d36; background: #e9efce; padding: 3px 7px; border-radius: 10px }
+.growth-note { border-radius: 14px; background: #f5eccf; font-size: 14px; color: #795933; line-height: 1.7 }
+.growth-note summary { padding: 8px; cursor: pointer; color: #526d36; font-weight: bold }
+.growth-note summary:focus-visible { outline: 3px solid #5487a0; border-radius: inherit }
+.growth-note[open] { padding: 0 6px 10px }
 .stat b { text-align: right }
 .stat progress { height: 10px }
 #satiety::-webkit-progress-value { background: #e6a24d }
@@ -58,8 +60,6 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #hearts { font: 18px/21px 'Segoe UI Symbol', sans-serif; color: #c96550; letter-spacing: 2px }
 #emotion { color: #627744 }
 #bond::-webkit-progress-value { background: #de8067 }
-#details .bond-stat { margin: 12px 0 3px }
-#bond-next { font-size: 12px; color: #955138; text-align: left }
 #wishes { position: absolute; z-index: 3; left: 15px; top: calc(max(14px,env(safe-area-inset-top)) + 84px); padding: 0 11px; height: 36px; font-size: 13px; color: #764629; background: #fff6de; border: 2px solid #fffdf4; border-radius: 22px; box-shadow: 0 3px #835b3547; white-space: nowrap }
 #wishes span { color: #cc604e; font: bold 17px 'Segoe UI Symbol', sans-serif; vertical-align: -1px }
 #wishes b { color: #54743a; padding-left: 3px }
@@ -75,17 +75,23 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #wish-list .fulfilled, #wish-list .fulfilled b { color: #557536 }
 #wish-list .fulfilled b { font-size: 17px }
 #wish-book p { font-size: 13px; margin: 12px 0 5px; line-height: 1.6 }
-#wish-pay { color: #86582e; white-space: pre-line }
+#wish-pay { color: #86582e }
 #wish-book #wish-find:not(:empty) { padding: 7px; background: #ecf0ce; border-radius: 13px; color: #4e642e }
-#wish-book #wish-end { color: #73634b; font-size: 12px }
+#wish-find:empty, #tip:empty, #next-unlock:empty { display: none }
 #wish-news { position: absolute; z-index: 5; top: 29%; left: 50%; translate: -50% 0; width: max-content; max-width: 94vw; text-align: center; pointer-events: none; background: #fff9e6; border: 2px solid white; border-radius: 20px; box-shadow: 0 3px #72461738; color: #70492d; font-size: 13px; padding: 7px 13px; white-space: pre-line }
 #wish-news:empty { display: none }
 .scene:not(.farming) #wish-news { top: max(19%, calc(max(14px,env(safe-area-inset-top)) + 130px)) }
 @media (max-height: 680px) {
   #details .portrait { width: 56px; height: 56px; margin-top: 9px; background-size: 56px }
   #details .stat { margin-block: 11px }
-  #details .bond-stat { margin-bottom: 3px }
   #details .feelings { padding: 5px 0 }
+}
+@media (max-height: 600px) {
+  #family:not(.intro) { max-height: 95dvh; padding-block: 12px }
+  #details .eyebrow { display: none }
+  #details .portrait { margin-top: 2px }
+  #details .stat { margin-block: 9px }
+  #details #memory { margin-top: 9px }
 }
 @media (prefers-reduced-motion: no-preference) {
   #wish-news:not(:empty) { animation: arrival .25s ease-out }

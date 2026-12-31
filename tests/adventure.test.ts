@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Trail, meadow } from '../src/Adventure'
+import { Trail } from '../src/adventure/trail/Trail'
+import meadow from '../src/adventure/trail/levels.json'
+import { Connect, connection } from '../src/adventure/connect/Connect'
+import picnic from '../src/adventure/connect/levels.json'
 import { Player } from '../src/Player'
 
 test('hints are shared across levels and use the daily free step before stored purchases', () => {
@@ -9,19 +12,21 @@ test('hints are shared across levels and use the daily free step before stored p
   const day = new Date(2026, 11, 31, 23, 58)
   const p = load()
   p.visit(day)
+  assert(p.completeAdventure(solve(0)))
+  assert(p.completeAdventure(solve(1)))
   assert(p.buy('hint'))
-  assert.equal(p.coins, 195)
+  assert.equal(p.coins, 225)
   assert.equal(p.useHint(new Trail(0), day).status, 'shown')
   assert.equal(load().quantity('hint'), 1)
   assert.equal(load().useHint(new Trail(1), day).status, 'shown')
   assert.equal(load().useHint(new Trail(0), day).status, 'empty')
-  assert.equal(load().coins, 195)
+  assert.equal(load().coins, 225)
   assert(load().buy('hint'))
   const tomorrow = new Date(2027, 0, 1)
   assert.equal(load().useHint(new Trail(2), tomorrow).status, 'shown')
   assert.equal(load().quantity('hint'), 1)
   assert(!load().freeHint(day))
-  assert.equal(load().coins, 190)
+  assert.equal(load().coins, 220)
 })
 
 test('a dead end costs no hint, and buying requires five coins', () => {
@@ -66,22 +71,22 @@ test('a trail cannot wrap, cut diagonally, cross itself or step through a tree',
 
 test('first clear, star improvement and repeat runs pay once and retain best score', () => {
   const p = new Player()
-  assert(!p.completeTrail(solve(1)))
-  assert(!p.completeTrail(new Trail(0)))
+  assert(!p.completeAdventure(solve(1)))
+  assert(!p.completeAdventure(new Trail(0)))
   const short = () => {
     const route = new Trail(0)
     for (const i of [8, 9, 10, 6, 7, 3]) assert(route.step(i))
     return route
   }
   const basic = short()
-  assert.equal(p.completeTrail(basic)?.coins, 10)
-  assert(!p.completeTrail(basic))
-  const better = p.completeTrail(solve(0))!
+  assert.equal(p.completeAdventure(basic)?.coins, 10)
+  assert(!p.completeAdventure(basic))
+  const better = p.completeAdventure(solve(0))!
   assert.equal(better.coins, 8)
   assert.equal(better.xp, 2)
-  assert.equal(p.completeTrail(short())?.coins, 3)
-  assert.equal(p.completeTrail(solve(0))?.xp, 1)
-  assert.deepEqual(p.bestStars, [3])
+  assert.equal(p.completeAdventure(short())?.coins, 3)
+  assert.equal(p.completeAdventure(solve(0))?.xp, 1)
+  assert.deepEqual(p.scores('meadow'), [3])
 })
 
 test('all ten puzzles have three-star solutions and the chapter bonus persists across reloads', () => {
@@ -89,11 +94,146 @@ test('all ten puzzles have three-star solutions and the chapter bonus persists a
   const load = () => new Player({ getItem: () => data, setItem: (_, value) => { data = value } })
   let xp = 0
   for (let i = 0; i < meadow.length; i++) {
-    const reward = load().completeTrail(solve(i))!
+    const reward = load().completeAdventure(solve(i))!
     assert.equal(reward.chapter, i === 9)
     xp += reward.xp
   }
   assert.equal(xp, 35)
   assert.equal(load().coins, 380)
-  assert.equal(load().completeTrail(solve(9))?.coins, 3)
+  assert.equal(load().completeAdventure(solve(9))?.coins, 3)
+})
+
+test('legacy meadow stars migrate once without paying old chapter rewards again', () => {
+  let raw = ''
+  const load = () => new Player({ getItem: () => raw, setItem: (_, value) => { raw = value } })
+  load().buy('hint')
+  raw = JSON.stringify({ ...JSON.parse(raw), meadow: Array(10).fill(3) })
+  assert.deepEqual(load().scores('meadow'), Array(10).fill(3))
+  assert.equal(JSON.parse(raw).meadow, undefined)
+  assert.equal(load().coins, 195)
+  assert.equal(load().quantity('hint'), 1)
+  assert.equal(load().completeAdventure(solve(9))!.coins, 3)
+  assert.equal(load().coins, 198)
+})
+
+test('daily route survives reloads, pays once and does not advance the main map', () => {
+  let raw = ''
+  const load = () => new Player({ getItem: () => raw, setItem: (_, value) => { raw = value } })
+  const date = new Date(2026, 11, 31)
+  const next = new Date(2027, 0, 1)
+  const plan = load().challenge(date, () => .5)!
+  assert.deepEqual(load().challenge(date), plan)
+  assert(plan.stages.every(s => s.chapter === 'meadow'))
+  for (const [i, stage] of plan.stages.entries()) {
+    const round = solve(stage.index)
+    const win = load().completeAdventure(round, plan.day, date)!
+    assert.equal(win.daily, i + 1)
+    assert.equal(win.xp, i === 2 ? 4 : 1)
+    assert.equal(load().completeAdventure(solve(stage.index), plan.day, date), undefined)
+  }
+  assert.deepEqual(load().scores('meadow'), [])
+  assert.equal(load().coins, 229)
+  const tomorrow = load().challenge(next)!
+  assert.equal(tomorrow.done, 0)
+  assert(!load().challenge(date))
+  const old = solve(tomorrow.stages[0].index)
+  assert(!load().completeAdventure(old, plan.day, next))
+  assert.equal(load().coins, 229)
+})
+
+test('connect paths allow two corners and the outside rim but never cross a tile', () => {
+  assert.equal(connection([1, 1], 2, 0, 1)?.length, 2)
+  assert.equal(connection([1, 0, 2, 1], 2, 0, 3)?.length, 3)
+  assert.equal(connection([1, 2, 1, 2, 2, 2], 3, 0, 2)?.length, 4)
+  assert.equal(connection([1, 2, 2, 2, 1, 2, 2, 2, 2], 3, 0, 4), undefined)
+  assert.equal(connection([1, 2, 2, 1], 2, 0, 3), undefined)
+  assert.equal(connection([1, 2], 2, 0, 1), undefined)
+  assert.equal(connection([1, 1], 2, 0, 0), undefined)
+})
+
+function clearPicnic(index: number, seed = 11) {
+  const game = new Connect(index, () => (seed = seed * 16807 % 2147483647) / 2147483647)
+  while (game.remaining) {
+    const next = game.hint()
+    assert(next)
+    const before = game.remaining
+    assert(game.match(...next))
+    assert.equal(game.remaining, before - 1)
+  }
+  return game
+}
+
+test('all picnic boards clear without a paid reshuffle across many deals', () => {
+  for (let i = 0; i < picnic.length; i++) {
+    for (let seed = 1; seed <= 30; seed++) {
+      const game = clearPicnic(i, seed)
+      assert.equal(game.finish(), 3)
+      assert.equal(game.finish(), undefined)
+    }
+  }
+})
+
+test('picnic unlock, progress, shared hints and chapter reward are independent from meadow', () => {
+  let level = 4, raw = ''
+  const date = new Date(2026, 11, 31)
+  const load = () => new Player({ getItem: () => raw, setItem: (_, value) => { raw = value } }, () => level)
+  assert(!load().completeAdventure(clearPicnic(0)))
+  level++
+  const p = load()
+  assert(!p.completeAdventure(clearPicnic(1)))
+  assert.equal(p.useHint(new Trail(0), date).status, 'shown')
+  assert.equal(p.useHint(new Connect(0), date).status, 'empty')
+  assert(p.buy('hint'))
+  assert.equal(p.useHint(new Connect(0), date).status, 'shown')
+  assert.equal(load().quantity('hint'), 0)
+  for (let i = 0; i < picnic.length; i++) {
+    const result = load().completeAdventure(clearPicnic(i))!
+    assert.equal(result.coins, i === 9 ? 45 : 15)
+    assert.equal(result.xp, i === 9 ? 8 : 3)
+  }
+  assert.deepEqual(load().scores('meadow'), [])
+  assert.deepEqual(load().scores('picnic'), Array(10).fill(3))
+  assert.equal(load().completeAdventure(clearPicnic(9))!.coins, 3)
+})
+
+test('a blocked pair can be retried and only mistakes change the picnic score', () => {
+  const game = new Connect(0)
+  game.tiles.splice(0, 16, 1, 2, 3, 4, 2, 1, 4, 3, 3, 4, 1, 2, 4, 3, 2, 1)
+  assert.equal(game.match(0, 0), undefined)
+  assert.equal(game.mistakes, 0)
+  for (let i = 1; i <= 6; i++) {
+    assert.equal(game.match(0, 5), undefined)
+    assert.equal(game.stars, i <= 2 ? 3 : i <= 5 ? 2 : 1)
+  }
+  assert.equal(game.remaining, 8)
+  assert.equal(game.finish(), undefined)
+  assert(game.match(0, 15) === undefined)
+  assert(game.match(0, 1) === undefined)
+})
+
+test('a deadlock is repaired for free and the remaining items stay paired', () => {
+  const game = new Connect(0)
+  game.tiles.splice(0, 16, 1, 2, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3)
+  assert.equal(game.match(14, 15)?.rearranged, true)
+  assert.equal(game.remaining, 2)
+  assert(game.match(...game.hint()!))
+  assert(game.match(...game.hint()!))
+  assert.equal(game.finish(), 3)
+})
+
+test('challenge keeps the chosen game sequence after level-up and rejects stale hints', () => {
+  let level = 4
+  const player = new Player(undefined, () => level)
+  const today = new Date(2026, 11, 31)
+  const next = new Date(2027, 0, 1)
+  const first = player.challenge(today, () => 0)!
+  level = 5
+  assert.deepEqual(player.challenge(today)?.stages.map(s => s.chapter), ['meadow', 'meadow', 'meadow'])
+  const mixed = player.challenge(next, () => 0)!
+  assert.deepEqual(mixed.stages.map(s => s.chapter), ['meadow', 'picnic', 'meadow'])
+  assert.equal(player.useHint(new Trail(0), next, first.day).status, 'blocked')
+  assert(player.freeHint(next))
+  assert(player.completeAdventure(solve(0), mixed.day, next))
+  assert.equal(player.completeAdventure(clearPicnic(3), mixed.day, next)?.daily, 2)
+  assert.deepEqual(player.scores('picnic'), [])
 })

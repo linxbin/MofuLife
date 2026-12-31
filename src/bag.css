@@ -35,7 +35,8 @@
 :is(#pack-icon, #product-icon) { width: 56px; height: 56px; object-fit: contain; flex: none }
 :is(#pack-name, #product-name) { font: bold 17px 'Microsoft YaHei', sans-serif }
 :is(#pack-count, #product-stock) { margin-left: 7px; color: #836337; font-size: 15px }
-:is(#pack-description, #product-desc) { font-size: 13px; line-height: 1.5; color: #78604b; margin-top: 4px; overflow-wrap: anywhere }
+#pack-description:empty { display: none }
+:is(#pack-description, #product-desc) { font-size: 14px; line-height: 1.5; color: #78604b; margin-top: 4px; overflow-wrap: anywhere }
 #pack-actions:not([hidden]) { display: flex; gap: 10px; min-height: 43px; margin-top: 9px }
 #pack-actions button { flex: 1; min-height: 43px; border-radius: 16px; color: #fffef3; background: #698745; box-shadow: inset 0 -3px #506e34 }
 #pack-actions .secondary { color: #713f14; background: #ffda7b; box-shadow: inset 0 -3px #e9ab4a }

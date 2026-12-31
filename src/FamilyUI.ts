@@ -46,18 +46,17 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
     const nextBond = feelings.nextBond
     meter('bond', feelings.bond, nextBond?.goal ?? feelings.bond)
     if (!nextBond) el('bond-value').textContent = String(feelings.bond)
-    el('bond-next').textContent = nextBond ? '到「' + nextBond.name + '」后，会' + nextBond.unlock
-      : '最亲的家人了，长按我听听悄悄话。'
+    el('bond-next').textContent = nextBond ? '到「' + nextBond.name + '」后会' + nextBond.unlock : ''
     meter('xp', xp, goal)
     const { remaining } = family.dailyCare
     const next = family.nextUnlock
-    el('care-left').textContent = remaining ? '今日陪伴还可得 ' + remaining + ' 点经验' : '今天的陪伴经验领满啦'
-    el('next-unlock').textContent = next ? 'Lv.' + next.level + ' 解锁' + next.name : '再得 ' + (goal - xp) + ' 点经验升级'
+    el('care-left').textContent = remaining ? '今日陪伴经验剩余 ' + remaining : '今日陪伴经验已满'
+    el('next-unlock').textContent = next ? 'Lv.' + next.level + ' 解锁' + next.name : ''
     meter('satiety', Math.round(needs.satiety))
     meter('energy', Math.round(needs.energy))
-    el('tip').textContent = needs.hungry ? '肚子咕噜咕噜响，点食盆添些粮吧。'
-      : needs.tired ? '想在草地上睡一会儿，醒来就有精神啦。' : feelings.subdued ? '摸摸我的头，或给我一块小零食吧。'
-      : feelings.mood >= 90 ? '今天想在草地上跑个痛快！' : '摸摸头、喂食和陪玩都能积累经验。'
+    el('tip').textContent = needs.hungry ? '肚子咕噜咕噜响。'
+      : needs.tired ? '想眯一会儿。' : feelings.subdued ? '摸摸我，好吗？'
+      : feelings.mood >= 90 ? '今天想在草地上跑个痛快！' : ''
   }
 
   function refresh() {

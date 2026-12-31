@@ -134,7 +134,7 @@
 .soil-crumb { position: absolute; top: 45%; left: 48%; width: 5px; height: 5px; border-radius: 40%; background: #995230; box-shadow: inset 0 1px #f4b66f; pointer-events: none }
 #farm-options.land-actions { grid-template-columns: 1fr 1.4fr }
 #farm-options.land-actions button:last-child:enabled { background: #ffda74; color: #693e1a; box-shadow: 0 3px #d69635 }
-#farm-info p { color: #805634; margin: 10px 0 }
+#farm-info span { display: block; color: #805634; margin-top: 6px }
 #farm-options img { height: 43px; object-fit: contain }
 @media (max-height: 660px) {
   #homestead .buildings { max-height: 20svh }
@@ -146,7 +146,9 @@
 .farming .pet-speech { z-index: 3; pointer-events: none }
 #farm-sheet { text-align: center; padding: 18px 14px }
 #farm-sheet h2 { font-size: 21px; margin: 4px 23px 9px }
-#farm-info { font-size: 13px; color: #65753d; margin: 8px 0 15px }
+#farm-info { font-size: 14px; color: #65753d; margin: 8px 0 15px }
+#farm-info:empty { display: none }
+#farm-info:empty + #farm-options { margin-top: 14px }
 #farm-close { position: absolute; right: 6px; top: 6px; font: 25px sans-serif; width: 42px; height: 42px }
 #farm-options { display: grid; gap: 8px }
 #farm-options button { display: flex; gap: 9px; align-items: center; justify-content: center; background: #fffdf2; border-radius: 17px; padding: 9px; min-height: 48px; box-shadow: 0 2px #dfbd7b }
@@ -154,7 +156,9 @@
 #farm-options button:disabled img { filter: saturate(.4) }
 #farm-options img { width: 42px }
 #farm-options span { text-align: left; flex: 1 }
-#farm-options small { display: block; font-size: 12px; font-weight: 400; margin-top: 4px }
+#farm-options time, #farm-options small { font-size: 13px; font-weight: 400 }
+#farm-options time { margin-left: 3px; color: #576934 }
+#farm-options small { display: block; margin-top: 4px }
 #farm-options b { font-size: 13px; border-radius: 15px; padding: 9px; background: #ffda74 }
 #farm-options button:disabled b { background: #e4d6b1 }
 @media (prefers-reduced-motion:no-preference) {

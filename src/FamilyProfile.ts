@@ -1,4 +1,5 @@
 import type { StoragePort } from './PetNeeds'
+import { games } from './adventure/catalog'
 import { crops, land } from './Farm'
 
 const key = 'mofu-life.family.v1'
@@ -14,6 +15,14 @@ export const unlocks = {
   pumpkin: { level: crops.pumpkin.level, name: '南瓜与 20 格上限' },
   berry: { level: crops.berry.level, name: '草莓与 25 格上限' },
 }
+const milestones = Object.values(unlocks).map(item => ({ ...item }))
+for (const game of Object.values(games)) {
+  const milestone = milestones.find(item => item.level === game.level)
+  if (milestone) milestone.name += '、' + game.title
+  else milestones.push({ level: game.level, name: game.title })
+}
+milestones.sort((a, b) => a.level - b.level)
+
 type Care = keyof typeof limits
 const actions = Object.keys(limits) as Care[]
 const dailyMax = actions.reduce((sum, action) => sum + limits[action] * points[action], 0)
@@ -86,7 +95,8 @@ export class FamilyProfile {
   }
 
   get nextUnlock() {
-    return Object.values(unlocks).find(item => item.level > this.progress.level)
+    const level = this.progress.level
+    return milestones.find(item => item.level > level)
   }
 
   adopt(owner: string, name: string) {

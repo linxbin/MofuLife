@@ -1,16 +1,4 @@
-// S starts the trail, H ends it. Each star adds one to the arrival score.
-export const meadow = [
-  { name: '初次出发', rows: ['..*H', '.#..', '...#', 'S*..'] },
-  { name: '树荫小径', rows: ['*..H', '....', '..#*', 'S...'] },
-  { name: '风吹草坡', rows: ['..#*H', '*...#', '.##..', '..#..', 'S....'] },
-  { name: '篱笆转角', rows: ['...*S', '.#.#.', '*..#.', '.##..', '..H..'] },
-  { name: '午后捉迷藏', rows: ['..*..', '.#.#.', 'H..#.', '##..*', 'S..#.'] },
-  { name: '林间来信', rows: ['S.#..H', '..#.#.', '.*..#.', '#.#.*.', '..##..', '......'] },
-  { name: '金色麦浪', rows: ['H..#.*', '##....', '..#...', '..*.#.', '.#.#..', 'S....#'] },
-  { name: '蜿蜒小路', rows: ['*..#..', '.#..#H', '..#...', '#...#.', '.*##..', '...S..'] },
-  { name: '晚风绕林', rows: ['.....*', '.*.#..', '.#...#', '..#.#.', '#...H.', 'S.#...'] },
-  { name: '星光归途', rows: ['*...#H', '.##...', '..S.#.', '.#.#..', '...#.*', '#.....'] },
-]
+import { chapters, type Chapter } from '../catalog'
 
 export class Trail {
   readonly size: number
@@ -18,8 +6,10 @@ export class Trail {
   readonly path: number[]
   private paid = false
 
-  constructor(readonly index: number) {
-    const { rows } = meadow[index]
+  constructor(readonly index: number, readonly chapter: Chapter = 'meadow') {
+    const config = chapters[chapter]
+    if (config.game !== 'trail') throw new Error('章节与玩法不匹配')
+    const { rows } = config.levels[index]
     this.size = rows.length
     this.tiles = rows.join('')
     this.path = [this.tiles.indexOf('S')]
@@ -52,7 +42,7 @@ export class Trail {
 
   // Prefer a three-star continuation. If the player missed a star, still help them get home.
   hint() {
-    const route = new Trail(this.index)
+    const route = new Trail(this.index, this.chapter)
     route.path.splice(0, 1, ...this.path)
     const next = route.path.length
     let score = 0

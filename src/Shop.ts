@@ -1,17 +1,9 @@
-import { catalog, daily, items, type Item, type Player } from './Player'
-import { category, itemImage } from './Bag'
+import { catalog, items, type Item, type Player } from './Player'
+import { category, itemImage, itemDescription } from './Bag'
 import { unlocks } from './FamilyProfile'
 
 const el = (id: string) => document.getElementById(id)!
 const filters = ['全部', '食物', '玩具', '道具'] as const
-const descriptions: Record<Item, string> = {
-  food: '两份装满食盆，每份饱腹 +' + items.food.satiety,
-  snack: '饱腹 +' + items.snack.satiety + '，让伙伴更开心。',
-  ball: '陪伙伴追球，每次消耗 1 个。',
-  frisbee: '让伙伴追飞盘，每次消耗 1 个。',
-  hint: '闯关时指引下一步，每天另有 1 次免费提示。',
-}
-
 export function setupShop(player: Player, purchased: (icon: HTMLImageElement, message: string) => void) {
   const grid = el('shop-grid')
   const icon = el('product-icon') as HTMLImageElement
@@ -76,20 +68,16 @@ export function setupShop(player: Player, purchased: (icon: HTMLImageElement, me
     }
     icon.src = itemImage(selected)
     el('product-name').textContent = items[selected].name
-    el('product-stock').textContent = '已拥有 ' + player.quantity(selected)
-    el('product-desc').textContent = locked(selected) ? '升到 ' + unlockLabel + '，赠送 1 个飞盘。' : descriptions[selected]
+    el('product-stock').textContent = '持有 ' + player.quantity(selected)
+    el('product-desc').textContent = locked(selected) ? '解锁时赠送 1 个' : itemDescription(selected)
     checkout()
-    if (!el('feedback').textContent && !locked(selected) && buy.disabled) {
-      el('feedback').textContent = (player.quantity('ball') || player.quantity('frisbee')) && player.playsLeft
-        ? '去背包陪玩可得 ' + daily.reward + ' 金币' : player.calendar(new Date()).available ? '去庭院签到领金币吧' : '明天再来签到领金币吧'
-    }
   }
 
   less.onclick = () => { amount--; checkout() }
   more.onclick = () => { amount++; checkout() }
   buy.onclick = () => {
     if (!player.buy(selected, amount)) return render()
-    const message = items[selected].name + ' ×' + amount + ' 已放入背包，金币 −' + items[selected].price * amount
+    const message = items[selected].name + ' ×' + amount + ' · 金币 −' + items[selected].price * amount
     amount = 1
     purchased(icon, message)
   }

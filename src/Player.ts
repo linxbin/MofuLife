@@ -1,6 +1,7 @@
 import type { StoragePort } from './PetNeeds'
 import { unlocks } from './FamilyProfile'
-import { meadow, type Trail } from './Adventure'
+import { chapters, chapterIds, games, createChallenge, restoreProgress, reward, validChallenge,
+  type Chapter, type Challenge, type Progress, type Round } from './adventure/catalog'
 import { adjacent, crops, land, restoreFarm, retiredCropCredit, type Farm, type Crop } from './Farm'
 
 export const items = {
@@ -48,6 +49,8 @@ type Save = {
   day: number
   plays: number
   meadow?: number[]
+  adventures?: Progress
+  challenge?: Challenge
   hintDay?: number
   today?: Today
   farm: Farm
@@ -97,8 +100,10 @@ export class Player {
           new Set(plan.goals.map(g => g?.action)).size !== plan.goals.length ||
           plan.goals.some(g => !g || !Object.hasOwn(wishText, g.action) || ![1, 2].includes(g.target) ||
             !count(g.done) || g.done > g.target))) delete saved.today
-        if (saved.meadow && (!Array.isArray(saved.meadow) || saved.meadow.length > meadow.length
-          || saved.meadow.some(n => !count(n) || n < 1 || n > 3))) delete saved.meadow
+        const migrated = saved.meadow !== undefined
+        saved.adventures = restoreProgress(saved.adventures, saved.meadow)
+        delete saved.meadow
+        if (saved.challenge && !validChallenge(saved.challenge)) delete saved.challenge
         if (saved.bowl !== 1 && saved.bowl !== 2) this.data.bowl = 0
         const stamp = saved.stamp
         if (!stamp || !count(stamp.day) || !count(stamp.step) || stamp.step > week.length
@@ -108,7 +113,7 @@ export class Player {
           this.data.stamp = { day: paid ? saved.day : 0, step: paid ? 1 : 0, bonus: paid && this.dailySnack }
           this.save()
         }
-        if (oldFood || oldFarm || credit) this.save()
+        if (oldFood || oldFarm || credit || migrated) this.save()
       }
     } catch { /* Keep the starting balance when storage is unavailable or invalid. */ }
   }
@@ -255,8 +260,9 @@ export class Player {
     return count(today) && today >= this.data.day && today > (this.data.hintDay ?? 0)
   }
 
-  useHint(trail: Trail, date: Date) {
-    const tile = trail.hint()
+  useHint(round: Round, date: Date, challengeDay?: number) {
+    if (!this.canPlay(round.chapter, round.index, challengeDay, date)) return { status: 'blocked' } as const
+    const tile = round.hint()
     if (tile === undefined) return { status: 'blocked' } as const
     if (this.freeHint(date)) this.data.hintDay = localDay(date)
     else if (this.quantity('hint')) this.data.bag.hint--
@@ -265,24 +271,50 @@ export class Player {
     return { status: 'shown', tile } as const
   }
 
-  get bestStars(): readonly number[] { return this.data.meadow ?? [] }
+  scores(id: Chapter): readonly number[] { return this.data.adventures?.[id] ?? [] }
 
-  completeTrail(trail: Trail) {
-    const index = trail.index
-    if (index > this.bestStars.length) return
-    const stars = trail.finish()
-    if (!stars) return
-    const best = this.bestStars[index] ?? 0
-    const first = best === 0
-    const perfect = stars === 3 && best < 3
-    const chapter = first && index === meadow.length - 1
-    const coins = (first ? 10 : 3) + (perfect ? 5 : 0) + (chapter ? 30 : 0)
-    const xp = (first ? 2 : 1) + Number(perfect) + (chapter ? 5 : 0)
-    const scores = this.data.meadow ??= []
-    scores[index] = Math.max(best, stars)
-    this.data.coins += coins
+  unlocked(id: Chapter) {
+    const game = games[chapters[id].game]
+    const order: readonly Chapter[] = game.chapters
+    const previous = order[order.indexOf(id) - 1]
+    return this.level() >= game.level && (!previous || this.scores(previous).length === chapters[previous].levels.length)
+  }
+
+  challenge(date: Date, random = Math.random) {
+    const day = localDay(date)
+    if (!count(day) || day < this.data.day || day < (this.data.challenge?.day ?? 0)) return
+    if (this.data.challenge?.day !== day) {
+      this.data.challenge = createChallenge(day, chapterIds.filter(id => this.unlocked(id)), random)
+      this.save()
+    }
+    return this.data.challenge
+  }
+
+  canPlay(id: Chapter, index: number, challengeDay?: number, date = new Date()) {
+    if (!this.unlocked(id) || !Number.isInteger(index) || !chapters[id].levels[index]) return false
+    if (challengeDay === undefined) return index <= this.scores(id).length
+    const plan = this.data.challenge
+    const stage = plan?.stages[plan.done]
+    return challengeDay === localDay(date) && challengeDay >= this.data.day && plan?.day === challengeDay &&
+      stage?.chapter === id && stage.index === index
+  }
+
+  completeAdventure(round: Round, challengeDay?: number, date = new Date()) {
+    const { chapter, index } = round
+    if (!this.canPlay(chapter, index, challengeDay, date)) return
+    const stars = round.finish()
+    if (!stars || !Number.isInteger(stars) || stars < 1 || stars > 3) return
+    const best = this.scores(chapter)[index] ?? 0
+    const daily = challengeDay === undefined ? undefined : ++this.data.challenge!.done
+    const result = reward(stars, best, index === chapters[chapter].levels.length - 1, daily)
+    if (!daily) {
+      const progress = this.data.adventures ??= {}
+      const scores = progress[chapter] ??= []
+      scores[index] = Math.max(best, stars)
+    }
+    this.data.coins += result.coins
     this.save()
-    return { stars, coins, xp, first, perfect, chapter }
+    return result
   }
   get frisbeeUnlocked() { return this.level() >= unlocks.frisbee.level }
   get dailySnack() { return this.level() >= unlocks.dailySnack.level }

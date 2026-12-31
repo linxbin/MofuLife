@@ -231,29 +231,32 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     hideTip()
     const next = player.expansion(i)
     if (next) {
-      const reason = next.reason === 'level' ? '达到 Lv.' + next.level + ' 后，土地上限升至 ' + next.size + ' 块。'
-        : next.reason === 'distance' ? '请先开垦一块与这里共边的土地。'
+      const reason = next.reason === 'level' ? 'Lv.' + next.level + ' 解锁 ' + next.size + ' 块地'
+        : next.reason === 'distance' ? '请先开垦共边的土地。'
         : next.reason === 'coins' ? '还差 ' + (next.cost - player.coins) + ' 金币。' : ''
       open('开垦新土地', '已开垦 ' + player.plotCount + ' / ' + player.plotLimit + ' 块　余额 ' + player.coins + ' 金币')
-      const note = document.createElement('p')
-      note.textContent = reason || '开垦后，这块地就能播种了。'
-      el('farm-info').append(note)
+      if (reason) {
+        const note = document.createElement('span')
+        note.textContent = reason
+        el('farm-info').append(note)
+      }
       buttons.classList.add('land-actions')
       option('取消', () => sheet.close())
       option('开垦 · ' + next.cost + ' 金币', () => {
         if (!player.expand(i)) return
-        done('开垦成功！已拥有 ' + player.plotCount + ' 块地　金币 −' + next.cost)
+        done('开垦成功 · 金币 −' + next.cost)
         celebrate(plots[i])
       }, !!reason)
       return
     }
     if (plant) return showTip(i)
-    open('挑选种子', '点选后直接购买并播种，离线也会生长。')
+    open('购买并播种', '')
     for (const id of varieties) {
       const c = crops[id]
       const locked = level() < c.level
       const price = locked ? 'Lv.' + c.level : player.coins < c.cost ? '余额不足' : c.cost + ' 金币'
-      option(icon(id) + `<span>${c.name}<small>${c.minutes < 60 ? c.minutes + ' 分钟' : c.minutes / 60 + ' 小时'} · 售 ${c.price} 币 · 经验 +${c.xp}</small></span><b>${price}</b>`, () => {
+      const time = c.minutes < 60 ? c.minutes + ' 分钟' : c.minutes / 60 + ' 小时'
+      option(icon(id) + `<span>${c.name} <time datetime="PT${c.minutes}M">${time}</time><small>售 ${c.price} 币 · 经验 +${c.xp}</small></span><b>${price}</b>`, () => {
         if (player.plant(i, id, Date.now())) done('种下了' + c.name + '　金币 −' + c.cost)
       }, locked || player.coins < c.cost)
     }
@@ -285,7 +288,6 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     el('wallet').hidden = active
     el('note').classList.remove('visible')
     el('farm-news').textContent = ''
-    if (enter && player.plots.every(p => !p)) message('点棕色土地播种，点小锁查看开垦条件。')
     pet.farm = active
     pet.stop()
     pet.x = pet.bounds.width / 2

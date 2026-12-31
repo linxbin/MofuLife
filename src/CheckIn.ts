@@ -1,7 +1,7 @@
 import './checkin.css'
 import { week, type Player } from './Player'
 
-export function setupCheckIn(player: Player, name: () => string,
+export function setupCheckIn(player: Player,
   grantXP: (xp: number) => string | undefined, refreshInventory: () => void) {
   const panel = document.querySelector<HTMLDialogElement>('#checkin')!
   const icon = document.getElementById('calendar')!
@@ -29,11 +29,11 @@ export function setupCheckIn(player: Player, name: () => string,
       day.setAttribute('aria-label', day.innerText.replaceAll('\n', ' ') +
         (index < completed ? ' 已签到' : available && index === completed ? ' 今日可领' : ''))
     }
-    document.getElementById('extra-snack')!.textContent = bonus ? ' · Lv.3 额外零食 ×1' : ''
+    panel.querySelector<HTMLElement>('.daily-food')!.hidden = !available
+    document.getElementById('extra-snack')!.textContent = bonus ? ' · 零食 ×1' : ''
     claim.disabled = !available
     claim.textContent = available ? '签到领取 · 第 ' + (completed + 1) + ' 天' : '今日已签到'
-    result.textContent = available ? '和' + name() + '一起，盖个爪印吧！'
-      : completed === week.length ? '七枚爪印集齐啦，明天翻开新一页！' : '已收集 ' + completed + ' / 7 枚爪印'
+    result.textContent = ''
   }
 
   function sync() {

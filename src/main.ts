@@ -1,7 +1,7 @@
 import './style.css'
 import './family.css'
 import { setupCheckIn } from './CheckIn'
-import { setupAdventure } from './AdventureUI'
+import { setupAdventure } from './adventure/AdventureHub'
 import { setupFarm } from './FarmUI'
 import { FamilyProfile } from './FamilyProfile'
 import { setupFamily } from './FamilyUI'
@@ -116,9 +116,9 @@ async function start() {
       () => family.active!.name, care)
     setupCareMenu(player, needs, behavior, inventory, () => family.active!.species, canvas, renderer)
     wishes = setupWishes(player, needs, behavior, () => family.active!.name, xp => ui.reward(xp, false), inventory.refresh)
-    setupCheckIn(player, () => family.active!.name, xp => ui.reward(xp), inventory.refresh)
+    setupCheckIn(player, xp => ui.reward(xp, false), inventory.refresh)
     adventure = setupAdventure(player, assets, () => family.active!.name, xp =>
-      [ui.reward(xp), wishes.progress('trail')].filter(Boolean).join(' · '), inventory.refresh, inventory.hintShop)
+      [ui.reward(xp, false), wishes.progress('trail')].filter(Boolean).join(' · '), inventory.refresh, inventory.hintShop)
     farm = setupFarm(player, family, pet, behavior, field, xp => {
       const up = ui.reward(xp, false)
       wishes.progress('harvest')

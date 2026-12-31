@@ -2,8 +2,8 @@
 #adventure h2 { font-size: 21px; margin: 2px 20px 0; line-height: 32px }
 #exit-trail { position: absolute; top: 8px; right: 7px; width: 42px; height: 42px; font: 25px/1 sans-serif }
 .chapter-line { display: flex; align-items: center; justify-content: space-between; min-height: 38px; color: #647b3f; font-size: 14px; font-weight: 700; margin: 0 5px 5px }
-.chapter-line b { color: #99571e; border-radius: 20px; background: #ffe6a0; padding: 4px 12px; letter-spacing: 1px }
-#map-back { padding: 9px 10px; background: #f0e3bd; border-radius: 18px }
+.chapter-line b, #trail-stars { color: #99571e; border-radius: 20px; background: #ffe6a0; padding: 4px 12px; letter-spacing: 1px }
+#map-back, #hub-back { padding: 9px 10px; background: #f0e3bd; border-radius: 18px }
 #landmarks, #trail { border-radius: 20px; box-shadow: 0 0 0 3px #fffef2, 0 4px 0 #cdab68; margin: auto; width: 100% }
 #landmarks { position: relative; isolation: isolate; aspect-ratio: 310/362; max-width: 51dvh; background: radial-gradient(ellipse at 33% 42%, #d8e990, #a6cd71 75%, #90b968) }
 #landmarks svg { display: block; position: absolute; width: 100%; height: 100%; inset: 0; border-radius: inherit }
@@ -13,10 +13,13 @@
 #landmarks small { position: absolute; bottom: -12px; left: 50%; translate: -50% 0; background: #84532e; color: #ffda60; font-size: 12px; padding: 0 4px 2px; border-radius: 9px }
 #adventure p { font-size: 14px; margin: 15px 0 10px; line-height: 1.5; overflow-wrap: anywhere; font-weight: 600 }
 #adventure .go { background: #698645; color: #fffefa; box-shadow: inset 0 -3px #4e6931; min-height: 46px; border-radius: 15px }
-#depart { width: 100% }
+#depart { width: 100%; margin-top: 18px }
 #trail { position: relative; display: block; max-width: 56dvh; height: auto; aspect-ratio: 1; touch-action: none; cursor: pointer; background: #8eb45d }
 #trail:focus-visible { outline: 2px solid #b8793d }
-#trail-rule { font-size: 13px; color: #826442 }
+#trail-stars { min-height: 36px; font-size: 15px; font-weight: bold }
+#trail-stars::after { content: '?'; position: static; margin-left: 7px; font-size: 14px }
+#adventure #trail-tip { min-height: 21px; margin: 7px 0 0; color: #72522f }
+#adventure #tools { margin-top: 4px }
 #tools:not([hidden]), #won > div:last-child { display: flex; gap: 8px; margin-top: 14px }
 #tools button, #won button { background: #f2dfae; flex: 1; min-height: 45px; border-radius: 15px; box-shadow: inset 0 -3px #dabc82 }
 #tools button:disabled { opacity: .55; cursor: default }
@@ -33,6 +36,8 @@
 #victory { margin: 4px 0 3px; font-size: 27px; color: #9a441f; text-shadow: 0 2px white; position: relative }
 #victory-name { font-size: 14px; position: relative }
 #adventure #bonus { color: #856037; margin: 12px auto 8px }
+#bonus:empty { display: none }
+#bonus:empty + #prize { margin-top: 12px }
 #prize { display: flex; align-items: center; gap: 8px; color: #537234 }
 #prize span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; padding: 10px 0; background: #e7edc5; font-weight: bold; font-size: 14px }
 #prize span:first-child { background: #ffe6a0; color: #924816 }
@@ -64,4 +69,81 @@
 @media (max-width: 350px) {
   #adventure h2 { font-size: 18px }
   #adventure p { font-size: 13px }
+}
+
+/* Adventure shelf */
+#daily-trip {
+  display: grid; justify-items: start; gap: 5px;
+  width: 100%; isolation: isolate; overflow: hidden;
+  margin: 13px 0 20px; padding: 14px 15px;
+  border: 3px solid #fffefa; border-radius: 22px;
+  box-shadow: 0 3px #caa665;
+  background: linear-gradient(100deg,#fff0bd 5%,#fff1c8ed 42%,transparent 78%),
+    url('/farm/house.png') right -38px bottom 14px / auto 82% no-repeat,
+    linear-gradient(#99d9ee,#f7f8cf 65%,#c5dc74 66%,#99ba54);
+  text-align: left;
+}
+#daily-trip img { position: absolute; right: 5%; bottom: 7%; width: 29%; max-width: 98px; filter: drop-shadow(0 3px 1px #65380640) }
+.trip-title { display: flex; align-items: center; gap: 9px; font-size: 20px }
+#trip-count { border-radius: 16px; color: #814619; background: #ffda7f; font-size: 13px; padding: 2px 9px }
+#trip-gift { font-size: 13px; text-shadow: 0 1px #fff8d6 }
+#trip-go { margin-top: 5px; background: #618338; box-shadow: 0 3px #496928; color: white; padding: 8px 18px; font-size: 14px; border-radius: 19px }
+#daily-trip:disabled, #game-cards button:disabled { cursor: default }
+.adventure-heading, #hub-coins, .card-score { display: flex; align-items: center; justify-content: space-between }
+.adventure-heading { position: absolute; top: 17px; left: 14px }
+#hub-coins { gap: 5px; background: #f5e7bf; padding: 3px 10px 3px 4px; border-radius: 18px; font-size: 14px }
+#game-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px }
+#game-cards button {
+  background: #fffdf1; box-shadow: 0 3px #dcb97b, 0 6px 10px #b67b2817;
+  border-radius: 19px; padding: 5px 5px 11px; overflow: hidden;
+}
+.game-cover { display: block; position: relative; overflow: hidden; border-radius: 15px; aspect-ratio: 1.52; margin-bottom: 7px;
+  background: linear-gradient(#93d6fa,#ffface 60%,#c5d973 60%,#a0c462);
+}
+.game-cover img { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 1px #61381630) }
+[data-game=trail] img:nth-child(1) { width: 46%; left: -4%; bottom: 19% }
+[data-game=trail] img:nth-child(2) { width: 39%; right: 4%; bottom: 20% }
+[data-game=trail] img:nth-child(3) { width: 49%; left: 18%; bottom: 5% }
+[data-game=connect] .game-cover {
+  background-color: #ffdfac;
+  background-image: linear-gradient(90deg,#e4845940 50%, transparent 50%), linear-gradient(#e4845940 50%,transparent 50%);
+  background-size: 27px 27px;
+}
+[data-game=connect] img:nth-child(1) { height: 82%; left: 29%; bottom: 10% }
+[data-game=connect] img:nth-child(2) { height: 54%; left: 10%; bottom: 6%; rotate: -13deg }
+[data-game=connect] img:nth-child(3) { height: 62%; right: 7%; bottom: 7%; rotate: 15deg }
+#game-cards button:disabled .game-cover { filter: saturate(.65) }
+.card-score { justify-content: center; gap: 7px; margin-top: 4px; color: #5b7538; font-size: 13px }
+.card-score b { color: #a35b15 }
+#game-cards button:disabled .card-score { color: #886444 }
+#adventure #hub-note:empty, #trip-gift:empty { display: none }
+#game-cards { margin-bottom: 5px }
+#landmarks[data-game=connect] { background: radial-gradient(ellipse at 33% 42%, #fce4a1, #d4d67c 70%, #b2be65) }
+#chapter-title select { border: 0; background: #fff6dd; color: inherit; font: inherit }
+#hub-back, #map-back { min-height: 40px }
+#landmarks { margin: 10px auto 7px }
+
+/* The outer margin leaves room for a route around a full board. */
+.picnic { width: min(100%, 53dvh); margin: auto; border-radius: 21px; background: #abc86f; border: 3px solid #fffdf2; padding: 0 4.6% 4.6%; box-shadow: 0 3px #859e52 }
+.picnic-head { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 3px 2px 6px; color: #364f23; font-size: 14px }
+.picnic-head img { height: 36px }
+.picnic-head span { margin-left: auto; font-size: 13px }
+.pairs { display: grid; position: relative; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); aspect-ratio: 1; isolation: isolate }
+.pairs button { margin: 2px; min-width: 0; min-height: 0; background: #fffae5; border-radius: 22%; box-shadow: inset 0 -3px #ebc784 }
+.pairs button::after { inset: -2px }
+.pairs button img { position: absolute; inset: 8% 9% 12%; width: 82%; height: 80%; object-fit: contain; pointer-events: none }
+.pairs button:disabled { visibility: hidden }
+.pairs button.suggested { background: #ffdf71; box-shadow: inset 0 0 0 3px #df8823 }
+.pairs button.chosen { background: #fff4b5; box-shadow: inset 0 0 0 3px #d8622f; scale: .93 }
+.pairs svg { position: absolute; inset: 0; overflow: visible; width: 100%; height: 100%; pointer-events: none; z-index: 1; fill: none; stroke: #fff4a3; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #98512a) }
+@media (max-height: 680px) {
+  .picnic { width: min(100%, 48dvh) }
+  .picnic-head { min-height: 32px }
+  .picnic-head img { height: 28px }
+  .adventure-heading { top: 13px }
+}
+@media (max-width: 355px) {
+  #daily-trip { padding: 12px 10px }
+  #game-cards { gap: 8px }
+  .card-score { font-size: 12px }
 }

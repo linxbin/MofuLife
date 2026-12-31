@@ -181,7 +181,7 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     const feedback = dialog.open ? render : notify
     if (behavior.busy) return feedback('等' + petName() + '忙完再来吧。')
     if (id === 'food' && player.bowlFull) return feedback('食盆已经满啦')
-    if (!player.quantity(id)) return open('shop', items[id].name + '用完啦，可以在这里补充。', id)
+    if (!player.quantity(id)) return open('shop', items[id].name + '用完啦。', id)
     if (id === 'ball' || id === 'frisbee') return play(id)
     void close()
     if (id === 'food') {
@@ -223,7 +223,7 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
       fromAdventure = false
       onReturn()
     }, { once: true })
-    open('shop', '购买后关闭商店，继续闯关', 'hint')
+    open('shop', undefined, 'hint')
     element('buy-product').focus()
   }
   return { chooseFood, select, notify, refresh: () => render(), hintShop, openHarvest: () => open('harvest') }

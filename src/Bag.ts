@@ -19,6 +19,16 @@ export function category(id: Item) {
   return id === 'hint' ? '道具' : id === 'ball' || id === 'frisbee' ? '玩具' : '食物'
 }
 
+export function itemDescription(id: Item) {
+  switch (id) {
+    case 'food': return '每份饱腹 +' + items.food.satiety + ' · 2 份满盆'
+    case 'snack': return '饱腹 +' + items.snack.satiety + ' · 提升心情'
+    case 'hint': return '冒险通用 · 优先用每日免费次数'
+    case 'ball':
+    case 'frisbee': return '每次消耗 1 个'
+  }
+}
+
 function contents(player: Player) {
   const entries: Entry[] = []
   for (const id of catalog) {
@@ -76,7 +86,7 @@ export function setupBag(player: Player, handlers: {
     icon.src = entry?.image ?? import.meta.env.BASE_URL + 'farm/basket.png'
     if (!entry) {
       const farm = filter === '作物'
-      description.textContent = farm ? '点一下成熟的作物，就能收进背包。' : '去商店挑些喜欢的物品吧。'
+      description.textContent = ''
       if (!farm) action('逛逛商店', () => handlers.shop(filter === '玩具' ? 'ball' : filter === '道具' ? 'hint' : 'food'))
       return
     }
@@ -88,7 +98,7 @@ export function setupBag(player: Player, handlers: {
         if (n === count) selected = undefined
         handlers.refresh('卖出 ' + n + ' 份' + name + '，金币 +' + price * n)
       }
-      description.textContent = '来自风车农场 · 每份可卖 ' + price + ' 金币'
+      description.textContent = '每份 ' + price + ' 金币'
       action('出售 1 份', () => sell(1))
       if (count > 1) action('全部出售', () => {
         description.textContent = '卖出全部 ' + count + ' 份' + name + '，可得 ' + count * price + ' 金币。'
@@ -99,24 +109,22 @@ export function setupBag(player: Player, handlers: {
       return
     }
     const { id } = entry
+    description.textContent = itemDescription(id)
     switch (id) {
       case 'hint':
-        description.textContent = '冒险时点「提示」指引下一步，每天先用 1 次免费提示。'
         action('去商店补充', () => handlers.shop('hint'))
         break
       case 'food':
-        description.textContent = '两份装满食盆，每份饱腹 +' + items.food.satiety
         action(player.bowlFull ? '食盆已满' : '添粮 ' + player.refillAmount + ' 份', () => handlers.use(id)).disabled = player.bowlFull
         break
       case 'snack':
-        description.textContent = '饱腹 +' + items.snack.satiety + '，也能让伙伴更开心。'
         action('喂零食', () => handlers.use(id))
         break
       case 'ball':
       case 'frisbee':
-        description.textContent = player.playsLeft
-          ? '每次消耗 1 个 · 奖励 ' + daily.reward + ' 金币，今日还可领 ' + player.playsLeft + ' 次'
-          : '今日金币奖励已领完，继续玩仍会消耗 1 个。'
+        description.textContent += player.playsLeft
+          ? ' · +' + daily.reward + ' 金币（今日剩 ' + player.playsLeft + ' 次）'
+          : ' · 今日奖励已领完'
         action(id === 'ball' ? '玩球' : '扔飞盘', () => handlers.use(id))
         break
     }
