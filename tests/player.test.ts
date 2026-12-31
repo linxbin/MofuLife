@@ -10,6 +10,64 @@ function memory() {
   }
 }
 
+test('wishes survive reload, pay once and renew on the next local date without resetting check-in', () => {
+  const storage = memory()
+  const load = () => new Player(storage)
+  const date = new Date(2026, 11, 31, 23, 59)
+  const player = load()
+  assert(player.startDay(date, 100, () => .99))
+  assert.deepEqual(player.wishes.map(g => g.action).sort(), ['pet', 'play', 'trail'])
+  assert(!load().startDay(date, 20))
+  assert(!load().advanceWish('meal', date))
+  assert(load().advanceWish('pet', date))
+  assert(!load().advanceWish('pet', date))
+  assert.equal(load().coins, 203)
+  assert.equal(load().wishes[0].done, 1)
+  assert.equal(load().calendar(date).available, true)
+  const tomorrow = new Date(2027, 0, 1)
+  assert(load().startDay(tomorrow, 55, () => 0))
+  assert(!load().startDay(date, 55))
+  assert(!load().advanceWish('pet', date))
+  assert.equal(load().wishes[0].done, 0)
+  assert(load().advanceWish('pet', tomorrow))
+  assert.equal(load().coins, 206)
+})
+
+test('harvest wishes count two available crops across sessions and skip crops ripening tomorrow', () => {
+  const store = memory()
+  const load = () => new Player(store, () => 2)
+  const date = new Date(2026, 10, 20, 23, 58)
+  const game = load()
+  assert(game.plant(0, 'carrot', date.getTime()))
+  assert(game.startDay(date, 70, () => .99))
+  assert(!game.wishes.some(g => g.action === 'harvest'))
+  const next = new Date(2026, 10, 21, 12)
+  assert(game.plant(1, 'carrot', next.getTime() - 600000))
+  assert(game.startDay(next, 70, () => .99))
+  assert(game.harvest(0, next.getTime()))
+  assert(!game.advanceWish('harvest', next))
+  assert.equal(load().wishes.find(g => g.action === 'harvest')?.done, 1)
+  assert(load().harvest(1, next.getTime()))
+  assert(load().advanceWish('harvest', next))
+  assert(!load().advanceWish('harvest', next))
+  assert.equal(load().coins, 199)
+})
+
+test('daily finds grant one item or two coins only once per day', () => {
+  const storage = memory()
+  const load = () => new Player(storage)
+  for (const [i, gift] of (['coins', 'ball', 'snack'] as const).entries()) {
+    const date = new Date(2026, 0, i + 1)
+    assert(load().startDay(date, 50))
+    assert.equal(load().discover(date, () => [0, .99, .5][i]), gift)
+    assert.equal(load().discovery, gift)
+    assert.equal(load().discover(date), undefined)
+  }
+  assert.equal(load().coins, 202)
+  assert.equal(load().quantity('ball'), 1)
+  assert.equal(load().quantity('snack'), 1)
+})
+
 test('only one daily gift per local day, even across reloads and a clock rollback', () => {
   const store = memory()
   const first = new Player(store)

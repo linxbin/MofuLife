@@ -1,0 +1,104 @@
+#yard-tools {
+  --care-height: 75px;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(env(safe-area-inset-bottom) + clamp(12px, 2.5svh, 26px));
+  width: min(94%, 428px);
+  padding-top: 12px;
+}
+#dock {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.16fr 1fr 1fr;
+  justify-items: center;
+  align-items: end;
+  gap: clamp(5px, 2vw, 13px);
+}
+#wallet #dock button {
+  width: min(100%, 66px);
+  min-width: 48px;
+  height: 64px;
+  border-radius: 45% 45% 34% 34%;
+  font-size: 13px;
+  line-height: 16px;
+  align-content: center;
+  padding-bottom: 3px;
+  background: linear-gradient(#fffdf0, #ffedc1);
+  box-shadow: inset 0 -3px #edc481, 0 3px 0 #925e37a6, 0 6px 10px #53451c40;
+}
+#dock button::after, #care-menu button::after { inset: 0 }
+#dock img, #dock svg { width: 36px; height: 35px; object-fit: contain; pointer-events: none }
+#dock #explore img { width: 42px }
+#farm-label { font-size: clamp(11px, 3.2vw, 13px); white-space: nowrap }
+#wallet #dock #care {
+  width: min(100%, 76px);
+  height: 76px;
+  border-radius: 50% 50% 40% 40%;
+  font-size: 14px;
+  gap: 2px;
+  color: #713a1f;
+  background: radial-gradient(ellipse at 50% 18%, #ffed9b, #ffc659 74%);
+  box-shadow: inset 0 -4px #e99745, 0 3px #95562db3, 0 6px 12px #73472847;
+}
+#wallet #care svg { fill: #a9532e; filter: drop-shadow(0 2px #fff4be); width: 38px; height: 38px }
+#wallet #dock #care[aria-expanded=true] { background: #ffb755; box-shadow: inset 0 3px #d98535, 0 2px #975627a6 }
+#wallet #dock button:active { box-shadow: inset 0 3px #d99856, 0 1px #71462080 }
+#care-menu {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 100%;
+  width: min(100%, 348px);
+  border-radius: 24px;
+  border: 2px solid #fffdf0;
+  background: #fff6ddf7;
+  box-shadow: 0 3px #99602e73, 0 7px 20px #59361b30;
+  padding: 5px 7px;
+  pointer-events: auto;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+#care-menu:not([hidden]) { display: grid }
+#care-menu:has([data-action=back]) { grid-template-columns: repeat(3, 1fr) }
+#care-menu::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  translate: -50%;
+  width: 10px;
+  height: 10px;
+  background: #fff6dd;
+  border: solid #fffdf0;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#wallet #care-menu button {
+  width: 100%;
+  height: calc(var(--care-height) - 14px);
+  font-size: 13px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  align-content: center;
+  gap: 1px;
+}
+#wallet #care-menu button:is(:hover, :focus-visible, :active) { background: #fae6b6 }
+#care-menu img { width: 39px; height: 33px; object-fit: contain; pointer-events: none }
+#care-menu small { position: absolute; right: 0; top: 0; font-size: 11px; padding: 1px 4px; color: #774626; background: #ffedbd; border: 1px solid #fff; border-radius: 9px }
+#care-menu .suggested::before { content: '♥'; position: absolute; left: 1px; top: 3px; color: #ce5845; font: bold 15px 'Segoe UI Symbol', sans-serif }
+#care-menu:not([hidden]) + #notice { visibility: hidden }
+@media (max-height: 660px) {
+  #wallet #dock button { height: 57px; font-size: 12px }
+  #wallet #dock #care { height: 65px }
+  #dock img, #wallet #dock svg { height: 30px }
+  #yard-tools { --care-height: 68px }
+  #care-menu img { height: 28px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #care-menu:not([hidden]) { animation: care-open .2s cubic-bezier(.2,1.35,.42,1); transform-origin: center bottom }
+  #care[aria-expanded=false] svg { animation: paw-breathe 4s ease-in-out infinite }
+  @keyframes paw-breathe { 0%, 70%, 100% { scale: 1 } 85% { scale: 1.065 } }
+  @keyframes care-open { from { transform: translateY(8px) scale(.94); opacity: 0 } }
+}

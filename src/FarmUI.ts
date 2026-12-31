@@ -195,7 +195,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     if (!crop) return
     const up = award(crop.xp)
     flyToBasket(plots[index])
-    if (!picked) field.welcome()
+    if (!picked) field.celebrateHarvest()
     stroll = 5000
     picked++
     pickedXp += crop.xp
@@ -269,7 +269,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     pet.farm = active
     pet.stop()
     pet.x = pet.bounds.width / 2
-    pet.y = pet.bounds.height * (active ? .86 : .73)
+    pet.y = pet.limit({ x: pet.x, y: pet.bounds.height * (active ? .86 : .73) }).y
     const companion = active ? field : yard
     companion.welcome()
     stroll = 4500

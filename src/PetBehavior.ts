@@ -1,4 +1,5 @@
 import type { FoodStation } from './Feeding'
+import type { Wish } from './Player'
 import type { Reunion } from './PetFeelings'
 import { Priority, type PetAnimator } from './PetAnimator'
 import type { PetMovement, Point } from './PetMovement'
@@ -25,6 +26,7 @@ export class PetBehavior {
   private nextMeal = 0
   private pourTick = 0
   get handFeeding() { return !!this.feeding && this.snack }
+  get resting() { return this.napping || this.sleeping }
   get eating() { return this.anim.action === 'eat' || this.anim.action === 'nibble' }
   private playing?: { toy: 'ball' | 'frisbee', finish: () => void, distance: number }
   get busy() { return !!(this.feeding || this.playing || this.station?.pouring) }
@@ -79,7 +81,7 @@ export class PetBehavior {
       this.pet.y = point.y
     } else if (!this.pet.go(point, this.pet.running)) this.beginEating()
   }
-  reunite(kind: Reunion, owner: string) {
+  reunite(kind: Reunion, owner: string, hour?: number) {
     this.playing = this.feeding = undefined
     this.seekingFood = this.sleeping = this.napping = this.wakingForTouch = false
     this.arrivedAt = undefined
@@ -95,7 +97,11 @@ export class PetBehavior {
       jump: '终于等到你了！看我跳得多高！',
       cuddle: '好想你呀，快摸摸我的头吧。',
     }
-    this.say(owner + '，' + lines[kind], 'heart')
+    const greeting = hour === undefined || kind === 'jump' || kind === 'cuddle' ? lines[kind]
+      : hour < 5 ? '夜深啦，靠着我歇一会儿吧。'
+      : hour < 11 ? '早呀！我给你留了一块有阳光的草地。'
+      : hour < 18 ? '你好呀，一起去草地上走走吧！' : '晚上好，今天过得怎么样？'
+    this.say(owner + '，' + greeting, 'heart')
     if (kind === 'look' || kind === 'wag') {
       this.anim.replace(kind, Priority.Auto, 110)
       return
@@ -117,6 +123,40 @@ export class PetBehavior {
     } else this.welcome()
   }
 
+  get available() {
+    return !this.busy && !this.greeting && !this.pet.target && !this.seekingFood &&
+      !this.napping && !this.sleeping && !this.arrivedAt && this.anim.action === 'idle' &&
+      this.anim.actionElapsed >= 600 && !this.needs.hungry && !this.needs.tired
+  }
+
+  invite(action: Wish) {
+    if (!this.available) return false
+    const close = this.needs.feelings.hearts >= 3
+    const words = {
+      pet: close ? '我把脑袋送过来啦，帮我挠挠耳朵吧。' : '摸摸头好不好？我会坐得乖乖的。',
+      meal: '闻到香味啦，想和你一起吃点东西。',
+      play: '爪子都准备好啦！陪我追一回玩具吧？',
+      harvest: '去农场看看吧，我来帮你提篮子！',
+      trail: '今天想去草地探险，你带路好不好？',
+    }
+    const { width, height } = this.pet.bounds
+    const run = close && action === 'pet'
+    const point = action === 'meal' && this.bowlApproach ? this.bowlApproach() : { x: width / 2, y: height * .87 }
+    if (this.pet.go(point, run)) this.anim.replace(run ? 'run' : 'walk', Priority.Auto, 95)
+    else this.anim.replace('wag', Priority.Auto, 100)
+    this.say(words[action], 'heart')
+    this.nextInvitation = this.anim.elapsed + 90000
+    this.schedule(4200, 6800)
+    return true
+  }
+
+  found(text: string) {
+    if (!this.available) return
+    this.jump(Priority.Auto)
+    this.say(text, 'petal')
+    this.schedule(4200, 6600)
+  }
+
   welcome() {
     this.greeting = undefined
     this.sleeping = this.napping = this.wakingForTouch = this.seekingFood = false
@@ -125,6 +165,14 @@ export class PetBehavior {
     this.lastTouch = this.anim.elapsed
     this.anim.replace('wag', Priority.Auto, 100)
     this.schedule()
+  }
+  celebrateHarvest() {
+    if (this.busy || this.sleeping || this.napping || this.pet.target || this.anim.priority >= Priority.User) return
+    this.welcome()
+    if (!this.needs.tired) {
+      this.jump(Priority.Auto)
+      this.say(choose(['收好啦，篮子里香喷喷的！', '今天也大丰收啦！']), 'heart')
+    }
   }
   visitPlot(point: Point) {
     if (this.sleeping || this.napping || this.busy || this.needs.tired || this.anim.action !== 'idle') return
@@ -245,19 +293,20 @@ export class PetBehavior {
     this.anim.play('happy', Priority.Locked, 95)
     this.lockedUntil = now + (special ? 1700 : 1000)
     const feelings = this.needs.feelings
-    const response = feelings.subdued ? '再陪我坐一会儿，好吗？'
+    const response = special && feelings.hearts === 5 ? '你一抱我，我就知道到家啦。'
+      : feelings.subdued ? '再陪我坐一会儿，好吗？'
       : feelings.hearts >= 4 ? '嗯，就是这里。再挠挠耳朵吧。'
       : special ? '你的手暖暖的，像晒过太阳。' : '呀，我听见啦。一起去追蝴蝶吗？'
     this.say(response, special ? 'petal' : 'heart')
     this.schedule(2300, 4800)
   }
   nap() {
+    if (this.busy || this.resting) return
     this.greeting = undefined
-    this.playing = undefined
-    this.seekingFood = false
+    this.seekingFood = this.wakingForTouch = false
+    this.arrivedAt = undefined
     this.lastTouch = this.anim.elapsed
     this.pet.stop()
-    this.feeding = undefined
     this.napping = true
     this.anim.replace('lie', Priority.User, 160)
     this.say('草地软绵绵的……陪我眯一会儿吧。', 'note')
@@ -391,6 +440,7 @@ export class PetBehavior {
     }
     if (this.napping) return
     if (now - this.lastTouch >= (this.needs.tired ? 5000 : feelings.subdued ? 15000 : 30000) && this.anim.action !== 'lie') {
+      if (this.needs.tired) this.say('哈啊……眼皮快合上啦。')
       this.pet.stop()
       this.napping = true
       this.anim.replace('lie', Priority.Auto, 160)

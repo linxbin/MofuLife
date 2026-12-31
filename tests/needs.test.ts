@@ -69,6 +69,20 @@ test('care cooldown persists and affection has a daily cap independent of mood',
   assert.equal(next.feelings.save().bond, 28)
 })
 
+test('wish affection shares the care limit and preserves the next milestone after reload', () => {
+  const storage = new MemoryStorage()
+  const now = Date.now()
+  const pet = new PetNeeds(storage, () => now)
+  for (let i = 0; i < 4; i++) pet.care('play')
+  pet.care('pet')
+  assert.equal(pet.feelings.addBond(2, now), 2)
+  pet.save()
+  const restored = new PetNeeds(storage, () => now)
+  assert.equal(restored.feelings.addBond(2, now), 0)
+  assert.equal(restored.feelings.bond, 25)
+  assert.equal(restored.feelings.nextBond?.goal, 100)
+})
+
 test('absence has five greetings, applies once and preserves long-term affection', () => {
   for (const [hours, greeting] of [[0.1,'look'],[0.5,'wag'],[6,'run'],[24,'jump'],[72,'cuddle'],[720,'cuddle']] as const) {
     let now = 0

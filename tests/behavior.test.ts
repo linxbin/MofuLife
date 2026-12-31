@@ -24,6 +24,58 @@ function step(s: ReturnType<typeof setup>, count: number) {
   }
 }
 
+test('invitations respect hunger, naps and unfinished activities', () => {
+  const s = setup()
+  step(s, 10)
+  s.needs.satiety = 10
+  assert(!s.behavior.invite('play'))
+  s.behavior.feed({ x: 90, y: 300 })
+  s.needs.satiety = 50
+  assert(!s.behavior.invite('pet'))
+  s.behavior.found('coins')
+  assert(s.behavior.busy)
+  assert(!s.messages.includes('coins'))
+  s.behavior.nap()
+  assert(s.behavior.busy)
+  assert(!s.behavior.invite('meal'))
+})
+
+test('choosing rest leads to sleep, restores energy and responds to touch', () => {
+  const s = setup()
+  s.needs.energy = 20
+  s.behavior.runTo({ x: 100, y: 300 })
+  s.behavior.nap()
+  assert(!s.pet.target)
+  assert.equal(s.anim.action, 'lie')
+  step(s, 22)
+  assert.equal(s.anim.action, 'sleep')
+  s.needs.update(1000, s.anim.action)
+  assert(s.needs.energy > 20)
+  s.behavior.interact()
+  assert.equal(s.anim.action, 'rise')
+  step(s, 10)
+  assert(!s.behavior.resting)
+})
+
+test('the bottom toolbar limits yard travel without reducing farm space', () => {
+  const pet = new PetMovement()
+  pet.resize({ width: 320, height: 568, scale: 1, bottomInset: 96 })
+  assert.equal(pet.limit({ x: 160, y: 568 }).y, 458)
+  pet.farm = true
+  assert.equal(pet.limit({ x: 160, y: 568 }).y, 554)
+})
+
+test('close companions run to ask for attention and yield to the next command', () => {
+  const s = setup()
+  s.needs.feelings.restore({ mood: 70, day: 0, earnedToday: 0, bond: 300 })
+  step(s, 10)
+  assert(s.behavior.invite('pet'))
+  assert.equal(s.anim.action, 'run')
+  s.behavior.interact()
+  assert.equal(s.pet.target, undefined)
+  assert.equal(s.anim.action, 'happy')
+})
+
 test('one tap locks a happy reaction and then starts wagging', () => {
   const s = setup()
   s.behavior.interact()

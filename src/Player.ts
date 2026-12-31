@@ -13,6 +13,17 @@ export const items = {
 export type Item = keyof typeof items
 export const catalog = Object.keys(items) as Item[]
 export const daily = { plays: 3, reward: 10 }
+export const wishText = {
+  pet: '摸摸我的脑袋吧',
+  meal: '陪我吃点狗粮或零食',
+  play: '一起玩一次球或飞盘',
+  trail: '带我闯过一关吧',
+  harvest: '和我一起收获作物',
+}
+export type Wish = keyof typeof wishText
+type Goal = { action: Wish, target: number, done: number }
+type Today = { day: number, goals: Goal[], find?: 'coins' | 'snack' | 'ball' }
+export const wishGift = { coins: 3, xp: 1, bond: 2 }
 export const week = [
   { coins: 30, xp: 1, food: 3, snack: 0 },
   { coins: 30, xp: 1, food: 3, snack: 0 },
@@ -38,6 +49,7 @@ type Save = {
   plays: number
   meadow?: number[]
   hintDay?: number
+  today?: Today
   farm: Farm
   stamp: { day: number, step: number, bonus: boolean }
 }
@@ -79,6 +91,12 @@ export class Player {
         if (!count(saved.bag.hint)) saved.bag.hint = 0
         if (saved.bag.frisbee !== undefined && !count(saved.bag.frisbee)) saved.bag.frisbee = 0
         if (!count(saved.hintDay ?? 0)) delete saved.hintDay
+        const plan = saved.today
+        if (plan && (!count(plan.day) || !Array.isArray(plan.goals) || plan.goals.length < 2 || plan.goals.length > 3 ||
+          (plan.find !== undefined && !['coins', 'snack', 'ball'].includes(plan.find)) ||
+          new Set(plan.goals.map(g => g?.action)).size !== plan.goals.length ||
+          plan.goals.some(g => !g || !Object.hasOwn(wishText, g.action) || ![1, 2].includes(g.target) ||
+            !count(g.done) || g.done > g.target))) delete saved.today
         if (saved.meadow && (!Array.isArray(saved.meadow) || saved.meadow.length > meadow.length
           || saved.meadow.some(n => !count(n) || n < 1 || n > 3))) delete saved.meadow
         if (saved.bowl !== 1 && saved.bowl !== 2) this.data.bowl = 0
@@ -117,6 +135,60 @@ export class Player {
   }
 
   get coins() { return this.data.coins }
+  get wishes(): readonly Readonly<Goal>[] { return this.data.today?.goals ?? [] }
+  get discovery() { return this.data.today?.find }
+
+  startDay(date: Date, satiety: number, random = Math.random) {
+    const day = localDay(date)
+    if (!count(day) || day < this.data.day || day <= (this.data.today?.day ?? 0)) return false
+    const options: Wish[] = ['trail']
+    if (this.quantity('ball') || this.quantity('frisbee') || this.coins >= items.ball.price) options.push('play')
+    if ((satiety <= 85 && (this.bowl || this.quantity('food') || this.coins >= items.food.price))
+      || (satiety < 98 && this.quantity('snack'))) options.push('meal')
+    const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime()
+    const ripeToday = this.plots.filter(p => p && p.ready < tomorrow).length
+    if (this.farmOpen && ripeToday) options.push('harvest')
+    const goals: Goal[] = [{ action: 'pet', target: 1, done: 0 }]
+    const total = random() < .5 ? 2 : 3
+    while (options.length && goals.length < total) {
+      const [action] = options.splice(Math.floor(random() * options.length), 1)
+      goals.push({ action, target: action === 'harvest' && ripeToday >= 2 ? 2 : 1, done: 0 })
+      // Don't count the same five coins toward two purchases.
+      if (this.coins < items.ball.price + items.food.price && !this.quantity('ball') && !this.quantity('frisbee') &&
+        !this.bowl && !this.quantity('food') && !this.quantity('snack')) {
+        const other = options.indexOf(action === 'play' ? 'meal' : 'play')
+        if ((action === 'meal' || action === 'play') && other >= 0) options.splice(other, 1)
+      }
+    }
+    this.data.today = { day, goals }
+    this.save()
+    return true
+  }
+
+  advanceWish(action: Wish, date: Date) {
+    const plan = this.data.today
+    if (!plan || plan.day !== localDay(date) || plan.day < this.data.day) return false
+    const goal = plan.goals.find(g => g.action === action)
+    if (!goal || goal.done >= goal.target) return false
+    goal.done++
+    const completed = goal.done === goal.target
+    if (completed) this.data.coins += wishGift.coins
+    this.save()
+    return completed
+  }
+
+  discover(date: Date, random = Math.random) {
+    const plan = this.data.today
+    if (!plan || plan.find || plan.day !== localDay(date) || plan.day < this.data.day) return
+    const finds = ['coins', 'snack', 'ball'] as const
+    const found = finds[Math.floor(random() * finds.length)]
+    plan.find = found
+    if (found === 'coins') this.data.coins += 2
+    else this.data.bag[found]++
+    this.save()
+    return found
+  }
+
   get farmOpen() { return this.level() >= land[0].level }
   get plots(): readonly (Farm['plots'][number])[] { return this.data.farm.plots }
   harvestCount(id: Crop) { return this.data.farm.produce[id] ?? 0 }

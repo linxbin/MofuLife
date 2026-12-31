@@ -14,6 +14,8 @@ const calm = 65
 const moodGain = { pet: 3, food: 5, snack: 15, play: 10 }
 const bondGain = { pet: 3, food: 5, snack: 5, play: 5 }
 const relations = ['初次相识', '渐渐熟悉', '好朋友', '形影不离', '家人']
+const thresholds = [100, 300, 600, 1000]
+const unlocks = ['摇尾巴迎接你', '主动跑来求摸摸', '和你说晚安悄悄话', '在长按时说出家人的悄悄话']
 const emotions = ['委屈', '低落', '平静', '开心', '兴奋']
 const dayKey = (now: number) => {
   const date = new Date(now)
@@ -27,7 +29,12 @@ export class PetFeelings {
 
   get mood() { return this.state.mood }
   get emotion() { return emotions[[20, 40, 70, 90].filter(t => this.mood >= t).length] }
-  get hearts() { return 1 + [100, 300, 600, 1000].filter(t => this.state.bond >= t).length }
+  get hearts() { return 1 + thresholds.filter(t => this.state.bond >= t).length }
+  get bond() { return this.state.bond }
+  get nextBond() {
+    const i = this.hearts - 1
+    if (i < thresholds.length) return { goal: thresholds[i], name: relations[i + 1], unlock: unlocks[i] }
+  }
   get relation() { return relations[this.hearts - 1] }
   get subdued() { return this.mood < 40 }
 
@@ -50,16 +57,23 @@ export class PetFeelings {
       if (s.lastPet !== undefined && now >= s.lastPet && now - s.lastPet < 60_000) return false
       s.lastPet = now
     }
+    this.addBond(bondGain[action], now)
+    s.mood = bounded(s.mood + moodGain[action])
+    return true
+  }
+
+  addBond(amount: number, now: number) {
+    const s = this.state
     const today = dayKey(now)
+    if (!valid(amount) || today < s.day) return 0
     if (today > s.day) {
       s.day = today
       s.earnedToday = 0
     }
-    const gain = Math.min(bondGain[action], 25 - s.earnedToday)
+    const gain = Math.min(amount, 25 - s.earnedToday)
     s.bond += gain
     s.earnedToday += gain
-    s.mood = bounded(s.mood + moodGain[action])
-    return true
+    return gain
   }
 
   update(dt: number, hungry: boolean, resting: boolean) {

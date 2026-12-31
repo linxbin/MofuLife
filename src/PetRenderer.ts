@@ -16,14 +16,14 @@ export class PetRenderer {
   constructor(private canvas: HTMLCanvasElement, private assets: AssetManager,
     private anim: PetAnimator, private pet: PetMovement, private feeding: FeedingPose) { this.ctx = canvas.getContext('2d')! }
 
-  resize(dpr: number) {
+  resize(dpr: number, bottomInset = 0) {
     const { width, height } = this.canvas.getBoundingClientRect()
     if (!width || !height) return
     this.canvas.width = Math.round(width * dpr)
     this.canvas.height = Math.round(height * dpr)
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     this.ctx.imageSmoothingQuality = 'medium'
-    this.pet.resize({ width, height, scale: 1 })
+    this.pet.resize({ width, height, scale: 1, bottomInset })
   }
 
   hit(point: Point) {

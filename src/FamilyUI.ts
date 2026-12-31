@@ -24,7 +24,7 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
     const bar = el(id) as HTMLProgressElement
     bar.max = max
     bar.value = value
-    el(id + '-value').textContent = id === 'xp' ? value + '/' + max : value + '%'
+    el(id + '-value').textContent = id === 'xp' || id === 'bond' ? value + '/' + max : value + '%'
   }
 
   function update() {
@@ -42,6 +42,11 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
       el('relation').textContent = feelings.relation
     }
     el('emotion').textContent = feelings.emotion
+    const nextBond = feelings.nextBond
+    meter('bond', feelings.bond, nextBond?.goal ?? feelings.bond)
+    if (!nextBond) el('bond-value').textContent = String(feelings.bond)
+    el('bond-next').textContent = nextBond ? '到「' + nextBond.name + '」后，会' + nextBond.unlock
+      : '最亲的家人了，长按我听听悄悄话。'
     meter('xp', xp, goal)
     const { remaining } = family.dailyCare
     const next = family.nextUnlock
@@ -150,9 +155,11 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
       const { level } = family.progress
       const unlock = next?.level === level ? ' · 解锁' + next.name : ''
       const promotion = level > before ? 'Lv.' + level + (unlock || ' 升级啦！') : ''
-      clearTimeout(timer)
-      el('gain').textContent = showGain ? promotion || '经验 +' + added : ''
-      if (showGain) timer = window.setTimeout(() => { el('gain').textContent = '' }, unlock ? 3500 : 2200)
+      if (showGain) {
+        clearTimeout(timer)
+        el('gain').textContent = promotion || '经验 +' + added
+        timer = window.setTimeout(() => { el('gain').textContent = '' }, unlock ? 3500 : 2200)
+      }
       return promotion
     },
   }

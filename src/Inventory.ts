@@ -177,10 +177,11 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
 
   function select(id: Item) {
     if (id === 'hint') return
-    if (id === 'food' && player.bowlFull) return render('食盆已经满啦')
-    if (!player.quantity(id)) return open('shop', undefined, id)
+    const feedback = dialog.open ? render : notify
+    if (behavior.busy) return feedback('等' + petName() + '忙完再来吧。')
+    if (id === 'food' && player.bowlFull) return feedback('食盆已经满啦')
+    if (!player.quantity(id)) return open('shop', items[id].name + '用完啦，可以在这里补充。', id)
     if (id === 'ball' || id === 'frisbee') return play(id)
-    if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
     if (id === 'food') {
       behavior.startPour()
@@ -190,7 +191,6 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   }
 
   function play(toy: 'ball' | 'frisbee') {
-    if (behavior.busy) return render('等' + petName() + '忙完再来吧。')
     void close()
     behavior.playWith(toy, () => {
       player.visit(new Date())
@@ -225,5 +225,5 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
     open('shop', '购买后关闭商店，继续闯关', 'hint')
     element('buy-product').focus()
   }
-  return { chooseFood, refresh: () => render(), hintShop, openHarvest: () => open('harvest') }
+  return { chooseFood, select, notify, refresh: () => render(), hintShop, openHarvest: () => open('harvest') }
 }

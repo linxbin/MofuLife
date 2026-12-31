@@ -28,8 +28,6 @@
   @keyframes paw-in { 0% { scale: 2.7; opacity: 0; rotate: -26deg } 50% { scale: .8; opacity: 1 } 75% { scale: 1.16 } }
 }
 @media (max-width: 380px) {
-  #wallet { gap: 5px }
-  #wallet button { width: 42px; height: 42px }
   #checkin { padding-inline: 10px }
   #stamps { gap: 6px }
   #stamps .stamp { width: 19px; height: 19px; top: 2px; right: 2px }

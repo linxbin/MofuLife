@@ -1,5 +1,3 @@
-#wallet #explore { position: absolute; right: 0; top: 103px; width: 58px; height: 65px; border-radius: 21px; font-size: 13px; color: #69462b; padding: 1px 0 5px }
-#explore img { width: 42px; height: 34px; object-fit: contain }
 #adventure { width: min(392px,94vw); padding: 15px; color: #67482c; text-align: center; max-height: 95dvh }
 #adventure h2 { font-size: 21px; margin: 2px 20px 0; line-height: 32px }
 #exit-trail { position: absolute; top: 8px; right: 7px; width: 42px; height: 42px; font: 25px/1 sans-serif }

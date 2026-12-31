@@ -7,6 +7,7 @@ import { FamilyProfile } from './FamilyProfile'
 import { setupFamily } from './FamilyUI'
 import { Player } from './Player'
 import { setupInventory } from './Inventory'
+import { setupCareMenu } from './CareMenu'
 import { bowlPosition, FoodStation, shibaFeeding } from './Feeding'
 import { AssetManager } from './AssetManager'
 import { PetAnimator, Priority } from './PetAnimator'
@@ -16,6 +17,7 @@ import { PetBehavior } from './PetBehavior'
 import { PetInteraction } from './PetInteraction'
 import { Game } from './Game'
 import { PetNeeds } from './PetNeeds'
+import { setupWishes } from './Wishes'
 
 const canvas = document.querySelector('canvas')!
 const assets = new AssetManager()
@@ -42,12 +44,17 @@ const say = (text: string, kind = 'note') => {
 }
 const player = new Player(storage, () => family.progress.level)
 let inventory: ReturnType<typeof setupInventory>
+let wishes: ReturnType<typeof setupWishes>
+function care(action: 'meal' | 'pet' | 'play') {
+  ui.reward(action)
+  wishes.progress(action)
+}
 const station = new FoodStation(player, needs, () => {
-  ui.reward('meal')
+  care('meal')
   inventory.refresh()
 })
-const behavior = new PetBehavior(anim, pet, needs, say, () => renderer.foodApproachPoint(), () => ui.reward('pet'), station)
-const field = new PetBehavior(anim, pet, needs, say, undefined, () => ui.reward('pet'))
+const behavior = new PetBehavior(anim, pet, needs, say, () => renderer.foodApproachPoint(), () => care('pet'), station)
+const field = new PetBehavior(anim, pet, needs, say, undefined, () => care('pet'))
 const current = () => farm?.active ? field : behavior
 const game = new Game({
   requestFrame: cb => requestAnimationFrame(cb),
@@ -74,6 +81,7 @@ const game = new Game({
   const pouring = station.pouring
   farm?.update(dt)
   current().update()
+  wishes.update(dt, !!farm?.active)
   if (pouring && !station.pouring) inventory.refresh()
   renderer.draw(dt, behavior.toyTarget, station, behavior.handFeeding)
   const halfBubble = note.offsetWidth / 2
@@ -91,7 +99,8 @@ function resume() {
   if (document.hidden) return
   if (playing) {
     const greeting = needs.resume()
-    if (greeting) current().reunite(greeting, family.owner!)
+    const newDay = wishes.sync()
+    if ((greeting || newDay) && !current().busy) current().reunite(greeting ?? needs.reunion, family.owner!, newDay ? new Date().getHours() : undefined)
     ui.update()
   }
   game.start()
@@ -103,10 +112,17 @@ async function start() {
   ui = setupFamily(family, needs, returning, () => anim.replace('happy', Priority.User), first => {
     playing = true
     inventory = setupInventory(player, behavior, () => bowlPosition(pet.bounds),
-      () => family.active!.name, action => ui.reward(action))
+      () => family.active!.name, care)
+    setupCareMenu(player, needs, behavior, inventory, () => family.active!.species, canvas, renderer)
+    wishes = setupWishes(player, needs, behavior, () => family.active!.name, xp => ui.reward(xp, false), inventory.refresh)
     setupCheckIn(player, () => family.active!.name, xp => ui.reward(xp), inventory.refresh)
-    adventure = setupAdventure(player, assets, () => family.active!.name, xp => ui.reward(xp), inventory.refresh, inventory.hintShop)
-    farm = setupFarm(player, family, pet, behavior, field, xp => ui.reward(xp, false), inventory.refresh, inventory.openHarvest)
+    adventure = setupAdventure(player, assets, () => family.active!.name, xp =>
+      [ui.reward(xp), wishes.progress('trail')].filter(Boolean).join(' · '), inventory.refresh, inventory.hintShop)
+    farm = setupFarm(player, family, pet, behavior, field, xp => {
+      const up = ui.reward(xp, false)
+      wishes.progress('harvest')
+      return up
+    }, inventory.refresh, inventory.openHarvest)
     new PetInteraction(canvas, renderer, {
       interact: special => current().interact(special),
       runTo: point => current().runTo(point),
@@ -114,7 +130,7 @@ async function start() {
     if (first) {
       behavior.welcome()
       say(family.owner + '，以后就叫我' + family.active!.name + '啦！', 'heart')
-    } else behavior.reunite(needs.reunion, family.owner!)
+    } else behavior.reunite(needs.reunion, family.owner!, wishes.firstVisit ? new Date().getHours() : undefined)
   })
   if (import.meta.env.DEV) {
     window.addEventListener('keydown', event => {
@@ -131,10 +147,16 @@ async function start() {
     })
   }
   const resize = () => {
-    renderer.resize(Math.min(devicePixelRatio, 3))
+    const tools = document.getElementById('yard-tools')!
+    // Keep the dog's feet above the single row of care actions even before it opens.
+    const menuHeight = parseFloat(getComputedStyle(tools).getPropertyValue('--care-height'))
+    const inset = tools.offsetHeight ? canvas.clientHeight - tools.getBoundingClientRect().top + menuHeight : pet.bounds.bottomInset
+    renderer.resize(Math.min(devicePixelRatio, 3), inset)
     behavior.realignMeal(renderer.foodApproachPoint())
   }
-  new ResizeObserver(resize).observe(canvas)
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  observer.observe(document.getElementById('dock')!)
   let resizeTimer: ReturnType<typeof setTimeout>
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer)

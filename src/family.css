@@ -11,9 +11,6 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #signal { position: absolute; top: 44px; left: 7px; background: #b35b37; border-radius: 12px; padding: 2px 9px; color: white; font-size: 12px }
 #gain { pointer-events: none; top: calc(max(14px, env(safe-area-inset-top)) + 55px); left: 72px; padding: 3px 10px; color: #567338; font-weight: 700; font-size: 14px }
 #signal:empty, #gain:empty { display: none }
-#wallet { left: auto; right: 14px }
-#wallet .purse { position: absolute; top: 56px; right: 0; margin-right: 0; font-size: 16px; padding: 3px 12px 3px 4px }
-#notice { top: calc(max(16px, env(safe-area-inset-top)) + 104px) }
 #family { text-align: center; width: min(340px,91vw); padding: 24px 22px; overflow-wrap: anywhere; color: #65472c; max-height: 90dvh }
 #family.intro { margin: clamp(18px,14svh,154px) auto auto; background: #fff7e3f7; box-shadow: 0 4px #c39759,0 12px 38px #67462538 }
 #family.intro::backdrop { backdrop-filter: none; background: #455a3612 }
@@ -43,7 +40,6 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 #certificate #record { padding: 18px 12px; background: #fffdf4; border: 1px dashed #d4ac69; border-radius: 15px; font-size: 16px }
 @media (max-width: 370px) {
   #companion { left: 8px; gap: 5px }
-  #wallet { right: 8px }
   #family { padding: 20px 16px 15px }
   #pet-name { max-width: 19vw }
 }
@@ -61,8 +57,36 @@ progress::-webkit-progress-value { background: #89a958; border-radius: 9px; tran
 .feelings > span + span { border-left: 1px solid #eadbbb }
 #hearts { font: 18px/21px 'Segoe UI Symbol', sans-serif; color: #c96550; letter-spacing: 2px }
 #emotion { color: #627744 }
-@media (max-height: 620px) {
-  #details .portrait { width: 58px; height: 58px; margin-top: 9px; background-size: 60px }
-  #details .stat { margin: 12px 0 }
-  #details .feelings { padding: 6px 0 }
+#bond::-webkit-progress-value { background: #de8067 }
+#details .bond-stat { margin: 12px 0 3px }
+#bond-next { font-size: 12px; color: #955138; text-align: left }
+#wishes { position: absolute; z-index: 3; left: 15px; top: calc(max(14px,env(safe-area-inset-top)) + 84px); padding: 0 11px; height: 36px; font-size: 13px; color: #764629; background: #fff6de; border: 2px solid #fffdf4; border-radius: 22px; box-shadow: 0 3px #835b3547; white-space: nowrap }
+#wishes span { color: #cc604e; font: bold 17px 'Segoe UI Symbol', sans-serif; vertical-align: -1px }
+#wishes b { color: #54743a; padding-left: 3px }
+#wish-book { width: min(334px,92vw); color: #674429; text-align: center; padding: 18px 17px 12px; background: #fff7e4; max-height: 90svh }
+#wish-close { position: absolute; top: 6px; right: 6px; width: 42px; height: 42px; font: 25px sans-serif }
+#wish-book > img { height: 65px; display: block; margin: auto }
+#wish-title { font-size: 20px; margin: 6px 0 15px; overflow-wrap: anywhere }
+#wish-list { list-style: none; padding: 0; margin: 0; background: #fffdf4; border: 1px solid #f2d6a7; border-radius: 16px }
+#wish-list li { display: flex; align-items: center; gap: 9px; padding: 9px 12px; text-align: left; font-size: 14px; font-weight: 600 }
+#wish-list li + li { border-top: 1px dashed #ead2ac }
+#wish-list img { width: 33px; height: 34px; object-fit: contain }
+#wish-list b { margin-left: auto; flex-shrink: 0; font-size: 13px; color: #916334 }
+#wish-list .fulfilled, #wish-list .fulfilled b { color: #557536 }
+#wish-list .fulfilled b { font-size: 17px }
+#wish-book p { font-size: 13px; margin: 12px 0 5px; line-height: 1.6 }
+#wish-pay { color: #86582e; white-space: pre-line }
+#wish-book #wish-find:not(:empty) { padding: 7px; background: #ecf0ce; border-radius: 13px; color: #4e642e }
+#wish-book #wish-end { color: #73634b; font-size: 12px }
+#wish-news { position: absolute; z-index: 5; top: 29%; left: 50%; translate: -50% 0; width: max-content; max-width: 94vw; text-align: center; pointer-events: none; background: #fff9e6; border: 2px solid white; border-radius: 20px; box-shadow: 0 3px #72461738; color: #70492d; font-size: 13px; padding: 7px 13px; white-space: pre-line }
+#wish-news:empty { display: none }
+.scene:not(.farming) #wish-news { top: max(19%, calc(max(14px,env(safe-area-inset-top)) + 130px)) }
+@media (max-height: 680px) {
+  #details .portrait { width: 56px; height: 56px; margin-top: 9px; background-size: 56px }
+  #details .stat { margin-block: 11px }
+  #details .bond-stat { margin-bottom: 3px }
+  #details .feelings { padding: 5px 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #wish-news:not(:empty) { animation: arrival .25s ease-out }
 }
