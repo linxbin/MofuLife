@@ -1,5 +1,5 @@
 export type Point = { x: number, y: number }
-export type Bounds = { width: number, height: number, scale: number, bottomInset?: number }
+export type Bounds = { width: number, height: number, scale: number, bottomInset?: number, farmInset?: number }
 export const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 
 export class PetMovement {
@@ -28,8 +28,8 @@ export class PetMovement {
 
   limit(p: Point) {
     const { width, height, scale } = this.bounds
-    const top = this.farm ? height * .74 + 80 : Math.max(99 * scale, height * .49)
-    const inset = this.farm ? 0 : Math.min(this.bounds.bottomInset ?? 0, height * .36)
+    const top = this.farm ? height * .71 + 78 : Math.max(99 * scale, height * .49)
+    const inset = this.farm ? this.bounds.farmInset ?? 0 : Math.min(this.bounds.bottomInset ?? 0, height * .36)
     const bottom = height - 14 * scale - inset
     return { x: clamp(p.x, 64 * scale, width - 64 * scale), y: clamp(p.y, Math.min(top, bottom), bottom) }
   }

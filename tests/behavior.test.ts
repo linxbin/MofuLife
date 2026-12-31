@@ -57,12 +57,16 @@ test('choosing rest leads to sleep, restores energy and responds to touch', () =
   assert(!s.behavior.resting)
 })
 
-test('the bottom toolbar limits yard travel without reducing farm space', () => {
+test('each scene reserves space for its own bottom controls', () => {
   const pet = new PetMovement()
   pet.resize({ width: 320, height: 568, scale: 1, bottomInset: 96 })
   assert.equal(pet.limit({ x: 160, y: 568 }).y, 458)
   pet.farm = true
   assert.equal(pet.limit({ x: 160, y: 568 }).y, 554)
+  pet.resize({ ...pet.bounds, farmInset: 62 })
+  assert.equal(pet.limit({ x: 160, y: 568 }).y, 492)
+  pet.farm = false
+  assert.equal(pet.limit({ x: 160, y: 568 }).y, 458)
 })
 
 test('close companions run to ask for attention and yield to the next command', () => {

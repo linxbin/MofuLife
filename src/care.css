@@ -1,22 +1,26 @@
-#yard-tools {
-  --care-height: 75px;
+#yard-tools, #farm-dock {
   position: absolute;
   left: 50%;
   translate: -50% 0;
   bottom: calc(env(safe-area-inset-bottom) + clamp(12px, 2.5svh, 26px));
   width: min(94%, 428px);
-  padding-top: 12px;
 }
-#dock {
+#yard-tools { --care-height: 75px; padding-top: 12px }
+#dock, #farm-dock {
   display: grid;
   grid-template-columns: 1fr 1fr 1.16fr 1fr 1fr;
   justify-items: center;
   align-items: end;
   gap: clamp(5px, 2vw, 13px);
 }
-#wallet #dock button {
+:is(#wallet #dock, #farm-dock) button {
   width: min(100%, 66px);
   min-width: 48px;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  color: #69462b;
+  border: 2px solid #fffef1;
   height: 64px;
   border-radius: 45% 45% 34% 34%;
   font-size: 13px;
@@ -26,8 +30,8 @@
   background: linear-gradient(#fffdf0, #ffedc1);
   box-shadow: inset 0 -3px #edc481, 0 3px 0 #925e37a6, 0 6px 10px #53451c40;
 }
-#dock button::after, #care-menu button::after { inset: 0 }
-#dock img, #dock svg { width: 36px; height: 35px; object-fit: contain; pointer-events: none }
+:is(#dock, #farm-dock) button::after, #care-menu button::after { inset: 0 }
+:is(#dock, #farm-dock) :is(img, svg) { width: 36px; height: 35px; object-fit: contain; pointer-events: none }
 #dock #explore img { width: 42px }
 #farm-label { font-size: clamp(11px, 3.2vw, 13px); white-space: nowrap }
 #wallet #dock #care {
@@ -42,7 +46,7 @@
 }
 #wallet #care svg { fill: #a9532e; filter: drop-shadow(0 2px #fff4be); width: 38px; height: 38px }
 #wallet #dock #care[aria-expanded=true] { background: #ffb755; box-shadow: inset 0 3px #d98535, 0 2px #975627a6 }
-#wallet #dock button:active { box-shadow: inset 0 3px #d99856, 0 1px #71462080 }
+:is(#wallet #dock, #farm-dock) button:active { box-shadow: inset 0 3px #d99856, 0 1px #71462080 }
 #care-menu {
   position: absolute;
   left: 50%;
@@ -90,9 +94,9 @@
 #care-menu .suggested::before { content: '♥'; position: absolute; left: 1px; top: 3px; color: #ce5845; font: bold 15px 'Segoe UI Symbol', sans-serif }
 #care-menu:not([hidden]) + #notice { visibility: hidden }
 @media (max-height: 660px) {
-  #wallet #dock button { height: 57px; font-size: 12px }
+  :is(#wallet #dock, #farm-dock) button { height: 57px; font-size: 12px }
   #wallet #dock #care { height: 65px }
-  #dock img, #wallet #dock svg { height: 30px }
+  :is(#dock, #farm-dock) :is(img, svg), #wallet #dock svg { height: 30px }
   #yard-tools { --care-height: 68px }
   #care-menu img { height: 28px }
 }

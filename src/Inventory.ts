@@ -99,7 +99,8 @@ export function setupInventory(player: Player, behavior: PetBehavior, bowl: () =
   function render(message?: string) {
     balances.forEach(node => {
       const amount = String(player.coins)
-      if (node.textContent && node.textContent !== amount) pulse(node.parentElement!)
+      if (node.textContent === amount) return
+      if (node.textContent) pulse(node.parentElement!)
       node.textContent = amount
     })
     if (!dialog.open) return

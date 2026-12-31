@@ -84,8 +84,9 @@ const game = new Game({
   wishes.update(dt, !!farm?.active)
   if (pouring && !station.pouring) inventory.refresh()
   renderer.draw(dt, behavior.toyTarget, station, behavior.handFeeding)
+  if (!note.classList.contains('visible')) return
   const halfBubble = note.offsetWidth / 2
-  const center = Math.max(halfBubble + 12, Math.min(canvas.clientWidth - halfBubble - 12, pet.x))
+  const center = Math.max(halfBubble + 12, Math.min(pet.bounds.width - halfBubble - 12, pet.x))
   note.style.left = center + 'px'
   note.style.setProperty('--tail', Math.max(24, Math.min(halfBubble * 2 - 34, halfBubble + pet.x - center - 5)) + 'px')
   note.style.top = Math.max(54, pet.y - 119) + 'px'
@@ -151,12 +152,15 @@ async function start() {
     // Keep the dog's feet above the single row of care actions even before it opens.
     const menuHeight = parseFloat(getComputedStyle(tools).getPropertyValue('--care-height'))
     const inset = tools.offsetHeight ? canvas.clientHeight - tools.getBoundingClientRect().top + menuHeight : pet.bounds.bottomInset
-    renderer.resize(Math.min(devicePixelRatio, 3), inset)
+    const farmDock = document.getElementById('farm-dock')!
+    const farmInset = farmDock.offsetHeight ? canvas.clientHeight - farmDock.offsetTop : pet.bounds.farmInset
+    renderer.resize(Math.min(devicePixelRatio, 3), inset, farmInset)
     behavior.realignMeal(renderer.foodApproachPoint())
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   observer.observe(document.getElementById('dock')!)
+  observer.observe(document.getElementById('farm-dock')!)
   let resizeTimer: ReturnType<typeof setTimeout>
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer)

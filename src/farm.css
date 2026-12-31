@@ -8,11 +8,35 @@
   mask-image: linear-gradient(black 76%, transparent);
   pointer-events: none;
 }
+/* Consecutive harvests would keep the native progress bar in layout on every frame. */
+.farming #growth::-webkit-progress-value { transition: none }
 #farm-scene { position: absolute; inset: 0; pointer-events: none; z-index: 2; color: #68442a }
 #farm-scene button { pointer-events: auto }
-#farm-nav { position: absolute; right: 10px; top: max(16px,env(safe-area-inset-top)); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: end; width: 146px }
-#farm-nav > * { background: #fff8e2; border: 2px solid #fffdf3; border-radius: 22px; box-shadow: 0 3px #76542d66; padding: 0 12px; min-height: 42px; font-size: 14px }
-#farm-nav .purse { display: flex; gap: 5px; align-items: center; min-height: 31px; font-size: 16px }
+#farm-nav {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+#farm-nav .purse {
+  position: absolute;
+  border: 2px solid #fffef1;
+  color: #69462b;
+  top: calc(max(16px, env(safe-area-inset-top)) + 6px);
+  right: clamp(8px, 3.5vw, 16px);
+  background: #fff8e4;
+  padding: 3px 12px 3px 4px;
+  border-radius: 24px;
+  box-shadow: 0 3px #94612e66, 0 5px 14px #52412a33;
+  font-size: 16px;
+}
+#farm-dock #basket { grid-column: 5 }
+#farm-dock button:hover:not(:active) { transform: none }
+#farm-dock svg, #farm-dock img { filter: drop-shadow(0 1px 0 #b16e353b) }
+@media (prefers-reduced-motion: no-preference) {
+  #farm-back svg { transition: translate .16s ease-out }
+  #farm-back:active svg { translate: -3px 0 }
+}
 #homestead { position: absolute; inset: 0; max-width: 880px; margin: auto; overflow: hidden }
 #homestead img { position: absolute; object-fit: contain }
 #homestead .buildings { width: min(102%,70svh); left: 50%; translate: -50% 0; bottom: 65%; max-height: 24svh }
@@ -23,19 +47,8 @@
 #homestead .border-right { right: -4% }
 #homestead .border-left { left: -4% }
 #homestead .corner { width: 19%; right: -1%; bottom: -1% }
-#farm-nav { z-index: 2 }
-#farm-nav #farm-back, #farm-nav #basket { display: flex; align-items: center; justify-content: center; gap: 3px; padding-inline: 0; width: calc((100% - 7px) / 2); white-space: nowrap }
-#farm-back svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 0 #b16e353b) }
-@media (prefers-reduced-motion: no-preference) {
-  #farm-back svg { transition: translate .16s ease-out }
-  #farm-back:active svg { translate: -3px 0 }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #farm-back:hover:not(:active) svg { translate: -2px 0 }
-}
-#basket img { width: 20px }
 .harvest-flight { position: absolute; z-index: 3; pointer-events: none; filter: drop-shadow(0 3px 2px #67401e45) }
-#garden { position: absolute; left: 50%; top: 55%; translate: -50% -50%; width: min(96vw,65svh,580px); aspect-ratio: 2; isolation: isolate; filter: drop-shadow(0 5px 3px #65451b50) }
+#garden { position: absolute; left: 50%; top: 55%; translate: -50% -50%; width: min(96vw,65svh,580px); aspect-ratio: 2; isolation: isolate }
 #crop-tip {
   position: absolute;
   z-index: 10;
@@ -84,8 +97,8 @@
 #garden button { position: absolute; width: calc(100% / var(--n)); height: calc(100% / var(--n)); left: calc(50% + (var(--x) - 1) * 50% / var(--n)); top: calc(var(--y) * 50% / var(--n)); pointer-events: none; outline: none; transition: filter .15s }
 #garden button:hover { transform: none; filter: brightness(1.09) }
 #garden button::after { inset: 0; pointer-events: auto; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%) }
-#garden button i, #garden button i::before, #garden button i::after { display: block; position: absolute; background: url('/farm/dirt.png') center / cover; border-radius: 10%; content: ''; inset: 0; box-shadow: inset 0 0 0 2px #8c522d99, inset 3px 3px 4px #ffc880aa, inset -3px -3px 4px #5d2d1c66 }
-#garden button i { inset: 16%; margin-inline: 17%; transform: scaleX(2) rotate(45deg); background-color: #64351e; background-blend-mode: multiply; translate: 0 12% }
+#garden button i, #garden button i::before, #garden button i::after { display: block; position: absolute; background: url('/farm/dirt.png') center / cover; border-radius: 10%; content: ''; inset: 0; box-shadow: var(--soil-edge) }
+#garden button i { inset: 16%; margin-inline: 17%; transform: scaleX(2) rotate(45deg); background-color: #64351e; background-blend-mode: multiply; translate: 0 12%; --soil-edge: inset 0 0 0 2px #8c522d99, inset 3px 3px 4px #ffc880aa, inset -3px -3px 4px #5d2d1c66; box-shadow: var(--soil-edge), 3px 3px 3px #65451b50 }
 #garden button i::before { transform: translate(-6%, -6%); filter: brightness(.74) }
 #garden button i::after { transform: translate(-12%, -12%) }
 #garden button:focus-visible i::after { outline: 2px solid #fff5a9 }
@@ -121,12 +134,11 @@
 #farm-options img { height: 43px; object-fit: contain }
 @media (max-height: 660px) {
   #homestead .buildings { max-height: 20svh }
-  #farm-nav #basket { padding-inline: 5px }
-  #garden { top: 56% }
+  #garden { top: calc(54% - env(safe-area-inset-bottom) / 2) }
 }
 #farm-news { position: absolute; z-index: 4; top: 22%; left: 50%; translate: -50% 0; pointer-events: none; background: #fff9df; border: 2px solid #fff; color: #694526; border-radius: 22px; width: max-content; max-width: 90vw; padding: 10px 15px; font-size: 14px; text-align: center; box-shadow: 0 3px #996a3e50 }
 #farm-news:empty { display: none }
-.farming #farm-news { top: max(102px, 12svh) }
+.farming #farm-news { top: max(18svh, calc(max(14px,env(safe-area-inset-top)) + 130px)) }
 .farming .pet-speech { z-index: 3; pointer-events: none }
 #farm-sheet { text-align: center; padding: 18px 14px }
 #farm-sheet h2 { font-size: 21px; margin: 4px 23px 9px }
@@ -141,9 +153,6 @@
 #farm-options small { display: block; font-size: 12px; font-weight: 400; margin-top: 4px }
 #farm-options b { font-size: 13px; border-radius: 15px; padding: 9px; background: #ffda74 }
 #farm-options button:disabled b { background: #e4d6b1 }
-@media (max-width: 355px) { #farm-nav { width: 135px } }
 @media (prefers-reduced-motion:no-preference) {
-  #garden .ripe span { animation: sway 1.65s ease-in-out infinite alternate }
-  @keyframes sway { from { rotate: -3deg } to { rotate: 3deg } }
   #farm-news:not(:empty), #farm-scene:not([hidden]) { animation: arrival .26s ease-out }
 }

@@ -9,6 +9,7 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
   greet: () => void, enter: (first: boolean) => void) {
   const panel = el('family') as HTMLDialogElement
   const avatar = el('companion')
+  const growth = el('growth') as HTMLProgressElement
   let ready = !!family.active
   let timer = 0
 
@@ -68,7 +69,6 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
     document.title = '和' + name + '在草地上'
     const canvas = document.querySelector('canvas')!
     canvas.setAttribute('aria-label', '柴犬' + name + '。点击互动，点击草地奔跑，点击食盆添粮')
-    const growth = el('growth') as HTMLProgressElement
     growth.max = goal
     growth.value = xp
     update()
@@ -151,8 +151,12 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
       const next = family.nextUnlock
       const added = typeof action === 'number' ? family.addExperience(action) : family.reward(action)
       if (!added) return
-      refresh()
-      const { level } = family.progress
+      const { level, xp } = family.progress
+      if (level !== before) refresh()
+      else {
+        growth.value = xp
+        update()
+      }
       const unlock = next?.level === level ? ' · 解锁' + next.name : ''
       const promotion = level > before ? 'Lv.' + level + (unlock || ' 升级啦！') : ''
       if (showGain) {

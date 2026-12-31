@@ -27,6 +27,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   garden.style.setProperty('--n', String(Math.sqrt(cells.length)))
   const plots = cells.map(([x, y], index) => {
     const button = document.createElement('button')
+    button.append(document.createElement('i'))
     button.onclick = () => inspect(index)
     button.style.setProperty('--x', String(x - y))
     button.style.setProperty('--y', String(x + y))
@@ -38,6 +39,8 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   let timer = 0
   let checkAt = 0
   let stroll = 0
+  let swayIn = 0
+  let swayIndex = 0
   const tip = el('crop-tip')
   let tipPlot = -1
   let tipTimer = 0
@@ -99,10 +102,10 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   }
   function render() {
     const now = Date.now()
-    const ready = player.plots.filter(p => p && p.ready <= now).length
+    const ready = player.plots.some(p => p && p.ready <= now)
     const text = !player.farmOpen ? 'Lv.2 农场' : ready ? '可收获' : '农场'
     if (label.textContent !== text) label.textContent = text
-    entry.classList.toggle('ripe', !!ready)
+    entry.classList.toggle('ripe', ready)
     if (!active) return
     if (tipPlot >= 0 && !picked) updateTip(now)
     plots.forEach((button, i) => {
@@ -121,7 +124,9 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
         if (button.dataset.phase !== phase) {
           button.className = phase
           button.dataset.phase = phase
-          button.innerHTML = '<i></i><b class="plot-lock" aria-hidden="true"></b>'
+          if (!button.querySelector('.plot-lock')) {
+            button.insertAdjacentHTML('beforeend', '<b class="plot-lock" aria-hidden="true"></b>')
+          }
         }
         return
       }
@@ -130,17 +135,32 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       const fraction = plant ? 1 - (plant.ready - now) / (crops[plant.id].minutes * 60000) : 0
       const phase = !plant ? 'empty' : mature ? 'ripe' : fraction < .15 ? 'sown' : fraction < .55 ? 'sprout' : 'leaves'
       const key = phase + (plant?.id || '')
+      const changed = key !== button.dataset.phase
+      if (!changed && (!plant || mature)) return
       const sign = !plant ? '播种' : mature ? '收获' : '剩余 ' + duration(Math.ceil((plant.ready - now) / 1000))
       const title = '第' + (i + 1) + '块地 ' + (plant ? crops[plant.id].name + ' ' : '') + sign
-      button.setAttribute('aria-label', title)
+      if (button.getAttribute('aria-label') !== title) button.setAttribute('aria-label', title)
+      if (!changed) return
       if (plant) button.removeAttribute('title')
       else button.title = title
-      if (key === button.dataset.phase) return
       button.dataset.phase = key
       button.className = phase
-      const image = mature && plant ? (plant.id === 'corn' ? 'maize' : plant.id) : phase
-      button.innerHTML = '<i></i>' + (plant ? '<span>' + icon(image) + '</span>' : '')
+      button.querySelector('span, .plot-lock')?.remove()
+      if (plant) {
+        const image = mature ? (plant.id === 'corn' ? 'maize' : plant.id) : phase
+        button.insertAdjacentHTML('beforeend', '<span>' + icon(image) + '</span>')
+      }
     })
+  }
+  // Keep at most two crops moving, even when the entire field is ripe.
+  function swayCrop() {
+    const ripe = garden.querySelectorAll<HTMLElement>('.ripe span')
+    if (!ripe.length) return
+    const crop = ripe[swayIndex++ % ripe.length]
+    if (crop.getAnimations().length) return
+    crop.animate([0, -3, 3, 0].map(angle => ({
+      transform: `rotate(${angle}deg)`, easing: 'ease-in-out',
+    })), 2400)
   }
   function open(title: string, info: string) {
     el('farm-title').textContent = title
@@ -193,8 +213,8 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     if (!plots[index].classList.contains('ripe')) render()
     const crop = player.harvest(index, Date.now())
     if (!crop) return
-    const up = award(crop.xp)
     flyToBasket(plots[index])
+    const up = award(crop.xp)
     if (!picked) field.celebrateHarvest()
     stroll = 5000
     picked++
@@ -296,6 +316,11 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       checkAt -= dt
       if (checkAt <= 0) { render(); checkAt = 500 }
       if (!active || sheet.open || el('inventory').hasAttribute('open')) return
+      swayIn -= dt
+      if (swayIn <= 0 && !reduced.matches) {
+        swayCrop()
+        swayIn = 1500
+      }
       stroll -= dt
       if (stroll <= 0 && !pet.target) {
         const growing = plots.filter((_, i) => player.plots[i])

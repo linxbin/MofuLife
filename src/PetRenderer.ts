@@ -12,18 +12,21 @@ export class PetRenderer {
   private direction = 1
   private lastDirection = 1
   private radius = 39
+  private farmPose?: Point & { frame: string, time: number }
 
   constructor(private canvas: HTMLCanvasElement, private assets: AssetManager,
     private anim: PetAnimator, private pet: PetMovement, private feeding: FeedingPose) { this.ctx = canvas.getContext('2d')! }
 
-  resize(dpr: number, bottomInset = 0) {
+  resize(dpr: number, bottomInset = 0, farmInset = 0) {
     const { width, height } = this.canvas.getBoundingClientRect()
     if (!width || !height) return
-    this.canvas.width = Math.round(width * dpr)
-    this.canvas.height = Math.round(height * dpr)
+    const w = Math.round(width * dpr), h = Math.round(height * dpr)
+    this.farmPose = undefined
+    if (this.canvas.width !== w) this.canvas.width = w
+    if (this.canvas.height !== h) this.canvas.height = h
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     this.ctx.imageSmoothingQuality = 'medium'
-    this.pet.resize({ width, height, scale: 1, bottomInset })
+    this.pet.resize({ width, height, scale: 1, bottomInset, farmInset })
   }
 
   hit(point: Point) {
@@ -67,6 +70,14 @@ export class PetRenderer {
     this.lift = action === 'jump' ? Math.min(36, pet.y - 95) * 4 * jump * (1 - jump)
       : action === 'run' ? 5 * Math.sin(Math.PI * elapsed / 438) ** 2 : 0
     const dir = pet.facing * (action === 'rise' ? -1 : 1)
+    this.radius += (sprite.image.width * 0.55 - this.radius) * (1 - Math.exp(-dt / 155))
+    // Between identical poses only the faint breathing shadow changes.
+    const still = pet.farm && !target && !snack && !station?.pouring &&
+      action !== 'jump' && action !== 'run' && (blend === 1 || anim.previous === frame)
+    const last = this.farmPose
+    if (still && last?.frame === frame && this.direction === dir &&
+        last.x === pet.x && last.y === pet.y && this.time - last.time < 100) return
+    this.farmPose = still ? { frame, x: pet.x, y: pet.y, time: this.time } : undefined
     if (this.direction !== dir) {
       this.lastDirection = this.direction
       this.direction = dir
@@ -116,7 +127,6 @@ export class PetRenderer {
     }
     ctx.save()
     ctx.translate(pet.x, pet.y)
-    this.radius += (sprite.image.width * 0.55 - this.radius) * (1 - Math.exp(-dt / 155))
     ctx.fillStyle = 'rgba(179, 115, 53,' + (0.16 - this.lift * 0.0023 + breath * 0.012) + ')'
     ctx.beginPath()
     ctx.ellipse(0, -0.5, this.radius - this.lift * 0.32, 5 + breath * 0.22, 0, 0, Math.PI * 2)
