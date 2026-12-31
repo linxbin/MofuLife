@@ -97,10 +97,14 @@
 #garden button { position: absolute; width: calc(100% / var(--n)); height: calc(100% / var(--n)); left: calc(50% + (var(--x) - 1) * 50% / var(--n)); top: calc(var(--y) * 50% / var(--n)); pointer-events: none; outline: none; transition: filter .15s }
 #garden button:hover { transform: none; filter: brightness(1.09) }
 #garden button::after { inset: 0; pointer-events: auto; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%) }
-#garden button i, #garden button i::before, #garden button i::after { display: block; position: absolute; background: url('/farm/dirt.png') center / cover; border-radius: 10%; content: ''; inset: 0; box-shadow: var(--soil-edge) }
-#garden button i { inset: 16%; margin-inline: 17%; transform: scaleX(2) rotate(45deg); background-color: #64351e; background-blend-mode: multiply; translate: 0 12%; --soil-edge: inset 0 0 0 2px #8c522d99, inset 3px 3px 4px #ffc880aa, inset -3px -3px 4px #5d2d1c66; box-shadow: var(--soil-edge), 3px 3px 3px #65451b50 }
-#garden button i::before { transform: translate(-6%, -6%); filter: brightness(.74) }
-#garden button i::after { transform: translate(-12%, -12%) }
+#garden button i, #garden button i::before, #garden button i::after { display: block; position: absolute; border-radius: 10%; content: ''; inset: 0 }
+#garden button i { inset: 16%; margin-inline: 17%; transform: scaleX(2) rotate(45deg); background: #64351e; translate: 0 12%; box-shadow: 3px 3px 2px #65451b50 }
+#garden button i::before { transform: translate(-6%, -6%); background: #884823 }
+#garden button i::after {
+  transform: translate(-12%, -12%);
+  background: linear-gradient(135deg, #ffc88099, transparent 32% 64%, #5d2d1c66), #af6634 url('/farm/dirt.png') center / cover;
+  box-shadow: inset 0 0 0 2px #8c522d99;
+}
 #garden button:focus-visible i::after { outline: 2px solid #fff5a9 }
 #garden button:active { transform: translateY(2px) }
 #garden button span { position: absolute; left: 50%; bottom: 35%; translate: -50% 0; width: 43%; transform-origin: center bottom }
@@ -154,5 +158,7 @@
 #farm-options b { font-size: 13px; border-radius: 15px; padding: 9px; background: #ffda74 }
 #farm-options button:disabled b { background: #e4d6b1 }
 @media (prefers-reduced-motion:no-preference) {
-  #farm-news:not(:empty), #farm-scene:not([hidden]) { animation: arrival .26s ease-out }
+  /* Avoid re-layering the field when a ripe crop starts or finishes swaying. */
+  #garden .ripe span { will-change: transform }
+  #farm-news:not(:empty), #farm-dock button { animation: arrival .26s ease-out }
 }

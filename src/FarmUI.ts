@@ -293,6 +293,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     const companion = active ? field : yard
     companion.welcome()
     stroll = 4500
+    swayIn = 900
     render()
   }
   entry.onclick = () => {
@@ -316,11 +317,6 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       checkAt -= dt
       if (checkAt <= 0) { render(); checkAt = 500 }
       if (!active || sheet.open || el('inventory').hasAttribute('open')) return
-      swayIn -= dt
-      if (swayIn <= 0 && !reduced.matches) {
-        swayCrop()
-        swayIn = 1500
-      }
       stroll -= dt
       if (stroll <= 0 && !pet.target) {
         const growing = plots.filter((_, i) => player.plots[i])
@@ -329,6 +325,15 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
           field.visitPlot({ x: r.left + r.width / 2, y: pet.bounds.height * .83 })
         }
         stroll = 18000 + Math.random() * 17000
+      }
+      // Let the current sway finish, but don't start another during a run or walk.
+      if (pet.target) swayIn = Math.max(swayIn, 300)
+      else if (!reduced.matches) {
+        swayIn -= dt
+        if (swayIn <= 0) {
+          swayCrop()
+          swayIn = 1500
+        }
       }
     },
   }
