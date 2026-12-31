@@ -24,10 +24,36 @@ export class Trail {
     return Math.abs(a % n - b % n) + Math.abs(Math.floor(a / n) - Math.floor(b / n)) === 1
   }
 
-  options() {
-    if (this.home) return []
-    return [this.end + 1, this.end - this.size, this.end - 1, this.end + this.size].filter(i =>
-      this.tiles[i] && this.tiles[i] !== '#' && !this.path.includes(i) && this.adjacent(this.end, i))
+  options(limit = 1) {
+    const cells: number[] = []
+    if (this.home) return cells
+    for (const stride of [1, -this.size, -1, this.size]) {
+      for (let d = 1; d <= limit; d++) {
+        const i = this.end + stride * d
+        if (!this.tiles[i] || this.tiles[i] === '#' || this.path.includes(i) || !this.adjacent(i - stride, i)) break
+        cells.push(i)
+        if (this.tiles[i] === 'H') break
+      }
+    }
+    return cells
+  }
+
+  // A tap or a fast swipe can cover several cells, but never chooses a turn.
+  moveTo(i: number) {
+    if (this.paid || this.home || i === this.end) return false
+    const delta = i - this.end
+    const stride = Math.sign(delta) * (delta % this.size === 0 ? this.size : 1)
+    const back = this.path.indexOf(i)
+    if (back >= 0) {
+      for (let j = this.path.length - 1; j > back; j--) {
+        if (this.path[j - 1] - this.path[j] !== stride) return false
+      }
+      this.path.length = back + 1
+      return true
+    }
+    if (!this.options(this.size).includes(i)) return false
+    while (this.end !== i) this.path.push(this.end + stride)
+    return true
   }
 
   step(i: number) {

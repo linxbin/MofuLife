@@ -129,13 +129,49 @@
 .picnic-head img { height: 36px }
 .picnic-head span { margin-left: auto; font-size: 13px }
 .pairs { display: grid; position: relative; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); aspect-ratio: 1; isolation: isolate }
-.pairs button { margin: 2px; min-width: 0; min-height: 0; background: #fffae5; border-radius: 22%; box-shadow: inset 0 -3px #ebc784 }
-.pairs button::after { inset: -2px }
-.pairs button img { position: absolute; inset: 8% 9% 12%; width: 82%; height: 80%; object-fit: contain; pointer-events: none }
-.pairs button:disabled { visibility: hidden }
-.pairs button.suggested { background: #ffdf71; box-shadow: inset 0 0 0 3px #df8823 }
-.pairs button.chosen { background: #fff4b5; box-shadow: inset 0 0 0 3px #d8622f; scale: .93 }
-.pairs svg { position: absolute; inset: 0; overflow: visible; width: 100%; height: 100%; pointer-events: none; z-index: 1; fill: none; stroke: #fff4a3; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #98512a) }
+/* Keep every hit target fixed and gapless. Only the face moves. */
+#adventure .pairs button { min-width: 0; min-height: 0; transform: none; filter: none; box-shadow: none; transition: none; -webkit-tap-highlight-color: transparent }
+.pairs button::after { content: none }
+.pairs button:focus-visible { outline-offset: -2px }
+.pairs button span { position: absolute; inset: 2px; pointer-events: none; background: #fffae5; border-radius: 22%; box-shadow: inset 0 -3px #ebc784 }
+.pairs button img { position: absolute; inset: 8% 9% 12%; width: 82%; height: 80%; object-fit: contain }
+.pairs button.suggested span { background: #ffdf71; box-shadow: inset 0 0 0 3px #df8823 }
+.pairs button[aria-pressed=true] span { background: #fff2ad; box-shadow: inset 0 0 0 3px #da662e, 0 2px 3px #78451850 }
+.pairs button:enabled:active span { background: #ffe398 }
+.pairs button:disabled { pointer-events: none; cursor: default }
+.pairs button:disabled span { opacity: 0 }
+.pairs .miss span { animation: pair-miss .21s ease-out }
+.pairs svg { position: absolute; inset: 0; overflow: visible; width: 100%; height: 100%; pointer-events: none; z-index: 1; fill: none; stroke: #fff8b0; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round }
+.pairs polyline { stroke-dasharray: 1; animation: pair-link .085s ease-out }
+.pairs polyline:first-child { stroke: #e8952e; stroke-width: .14 }
+@media (hover: hover) and (pointer: fine) {
+  .pairs button:enabled:hover:not(:active,.suggested,[aria-pressed=true]) span { background: #fff4c1 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pairs button:enabled span { transition: transform .14s cubic-bezier(.2,1.6,.45,1) }
+  .pairs button[aria-pressed=true] span { transform: translateY(-1px) scale(1.035) }
+  .pairs button:enabled:active span { transform: scale(.9); transition: none }
+  .pairs button:disabled span { animation: pair-pop .19s ease-in }
+  .pairs button:disabled::after { content: ''; opacity: 0; inset: 9%; border-radius: 50%; border: 3px solid #fff4a6; animation: pair-ring .23s ease-out }
+  .pairs .miss img { animation: pair-shake .17s ease-out }
+}
+@keyframes pair-link { from { stroke-dashoffset: 1 } }
+@keyframes pair-pop {
+  0% { opacity: 1; transform: scale(.96); background: #ffed8c }
+  36% { opacity: 1; transform: scale(1.06); background: #fff4ad }
+  100% { opacity: 0; transform: scale(.32) }
+}
+@keyframes pair-ring {
+  from { opacity: 1; transform: scale(.5) }
+  to { opacity: 0; transform: scale(1.38) }
+}
+@keyframes pair-miss {
+  0%, 45% { background: #ffd4b9; box-shadow: inset 0 0 0 3px #da6245 }
+}
+@keyframes pair-shake {
+  25% { transform: translateX(-3px) }
+  65% { transform: translateX(3px) }
+}
 @media (max-height: 680px) {
   .picnic { width: min(100%, 48dvh) }
   .picnic-head { min-height: 32px }

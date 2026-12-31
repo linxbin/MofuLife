@@ -128,5 +128,11 @@ export function setupWishes(player: Player, needs: PetNeeds, yard: PetBehavior, 
       (g.action !== 'harvest' || player.plots.some(p => p && p.ready <= Date.now())))
     if (pending && yard.invite(pending.action)) inviteIn = 90000 + Math.random() * 60000
   }
-  return { progress, update, sync, firstVisit }
+  return {
+    progress, update, sync, firstVisit,
+    refresh() {
+      hearts = needs.feelings.hearts
+      draw()
+    },
+  }
 }

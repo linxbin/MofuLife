@@ -104,6 +104,7 @@ function resume() {
     if ((greeting || newDay) && !current().busy) current().reunite(greeting ?? needs.reunion, family.owner!, newDay ? new Date().getHours() : undefined)
     ui.update()
   }
+  if (import.meta.env.DEV && document.querySelector('#debug-panel[open]')) return
   game.start()
 }
 
@@ -128,25 +129,26 @@ async function start() {
       interact: special => current().interact(special),
       runTo: point => current().runTo(point),
     }, inventory.chooseFood)
+    if (import.meta.env.DEV) {
+      void import('./dev/DebugPanel').then(({ setupDebugPanel }) => setupDebugPanel({
+        player, family, needs, storage, game,
+        refresh() {
+          ui.refresh()
+          inventory.refresh()
+          wishes.refresh()
+          farm?.refresh()
+        },
+        restart() {
+          playing = false // Don't write the old pet back on pagehide.
+          location.reload()
+        },
+      }))
+    }
     if (first) {
       behavior.welcome()
       say(family.owner + '，以后就叫我' + family.active!.name + '啦！', 'heart')
     } else behavior.reunite(needs.reunion, family.owner!, wishes.firstVisit ? new Date().getHours() : undefined)
   })
-  if (import.meta.env.DEV) {
-    window.addEventListener('keydown', event => {
-      if (!playing || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input,textarea,select'))) return
-      switch (event.code) {
-        case 'KeyH': needs.satiety = 20; break
-        case 'KeyF': needs.satiety = 100; break
-        case 'BracketLeft': needs.satiety = Math.max(0, needs.satiety - 10); break
-        case 'BracketRight': needs.satiety = Math.min(100, needs.satiety + 10); break
-        default: return
-      }
-      needs.save()
-    })
-  }
   const resize = () => {
     const tools = document.getElementById('yard-tools')!
     // Keep the dog's feet above the single row of care actions even before it opens.

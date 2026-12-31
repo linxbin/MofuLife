@@ -7,7 +7,7 @@ export interface StoragePort {
 }
 
 type SavedNeeds = { version: 1, satiety: number, energy?: number, updatedAt: number, feelings?: FeelingsSave }
-const SAVE_KEY = 'mofu-life.pet-needs.v1'
+export const SAVE_KEY = 'mofu-life.pet-needs.v1'
 const STARTING_SATIETY = 72
 const DECAY_PER_MINUTE = 0.025
 const HUNGER_THRESHOLD = 25

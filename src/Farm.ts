@@ -1,11 +1,19 @@
 export const crops = {
   carrot: { name: '胡萝卜', level: 2, cost: 2, minutes: 10, price: 4, xp: 1 },
+  tomato: { name: '番茄', level: 3, cost: 4, minutes: 20, price: 7, xp: 1 },
+  wheat: { name: '小麦', level: 4, cost: 5, minutes: 30, price: 10, xp: 2 },
   corn: { name: '玉米', level: 5, cost: 6, minutes: 60, price: 13, xp: 2 },
+  cabbage: { name: '卷心菜', level: 6, cost: 7, minutes: 90, price: 17, xp: 2 },
+  eggplant: { name: '茄子', level: 7, cost: 8, minutes: 120, price: 20, xp: 3 },
   pumpkin: { name: '南瓜', level: 8, cost: 10, minutes: 180, price: 25, xp: 3 },
   berry: { name: '草莓', level: 10, cost: 15, minutes: 360, price: 40, xp: 5 },
+  blueberry: { name: '蓝莓', level: 12, cost: 18, minutes: 480, price: 50, xp: 6 },
+  sunflower: { name: '向日葵', level: 15, cost: 22, minutes: 720, price: 67, xp: 8 },
 }
 export type Crop = keyof typeof crops
 export const varieties = Object.keys(crops) as Crop[]
+// Only crops with a separate field sprite differ from their inventory icon.
+export const ripeSprites: Partial<Record<Crop, string>> = { tomato: 'tomato-plant', corn: 'maize' }
 export const land = [
   { level: 2, cost: 0, size: 4 },
   { level: 3, cost: 10, size: 6 },

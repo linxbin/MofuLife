@@ -7,7 +7,7 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
   canvas.id = 'trail'
   canvas.width = canvas.height = 720
   canvas.tabIndex = 0
-  canvas.setAttribute('aria-label', '上下左右键或点亮格带柴犬回家，退格键撤回')
+  canvas.setAttribute('aria-label', '点亮格直走或滑动转弯，方向键逐格走，退格键撤回')
   board.replaceChildren(canvas)
   const ctx = canvas.getContext('2d')!
   const hint = el('trail-tip')
@@ -15,43 +15,60 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
   const game = new Trail(index, chapter)
   let suggested: number | undefined
   let facing = game.end % game.size > game.size / 2 ? -1 : 1
-  let moving = 0
+  // The input path can change while the dog is still running along the last segment.
+  let track = game.path.slice()
+  let position = 0
+  let sharedEnd = 0
   let drag: number | undefined
+  let lastCell = -1
   pet.replace('wag', Priority.User)
   canvas.focus({ preventScroll: true })
   button('undo').disabled = true
   draw(game)
 
   function describe() {
-    if (reduce.matches) draw(game)
+    suggested = undefined
+    sharedEnd = 0
+    while (sharedEnd + 1 < track.length && track[sharedEnd + 1] === game.path[sharedEnd + 1]) sharedEnd++
     change()
-    button('undo').disabled = game.path.length === 1
+    button('undo').disabled = game.home || game.path.length === 1
     hint.textContent = !game.home && !game.options().length ? '前面没路了，试试撤回。' : ''
+    advance(0)
   }
 
-  function move(i: number) {
-    const t = game
-    if (t.home || i === t.end) return
-    if (i === t.path.at(-2)) return undo()
-    if (!t.step(i)) {
-      hint.textContent = t.tiles[i] === '#' ? '小树挡住啦。' : '只能走相邻的亮格。'
-      return
+  function advance(dt: number) {
+    const end = game.path.length - 1
+    // Return to the shared corner first if the player changed direction mid-step.
+    const corner = Math.min(position, sharedEnd)
+    const back = position - corner
+    const remaining = back + (end - corner)
+    const distance = reduce.matches ? remaining : dt * Math.max(1 / 125, remaining / 265)
+    if (distance < back) {
+      position -= distance
+    } else {
+      if (track.length !== sharedEnd + 1 || sharedEnd !== end) track = game.path.slice()
+      sharedEnd = end
+      position = distance >= remaining ? end : corner + (distance - back)
     }
-    suggested = undefined
-    moving = reduce.matches ? 0 : 160
-    const dx = t.end - t.path[t.path.length - 2]
+    const arrived = position === sharedEnd && sharedEnd === end
+    const reversing = position > sharedEnd
+    const from = reversing ? Math.ceil(position) : Math.floor(position)
+    const dx = arrived ? track[end] - track[end - 1] : track[from + (reversing ? -1 : 1)] - track[from]
     if (Math.abs(dx) === 1) facing = dx
-    pet.replace(moving ? 'run' : 'wag', Priority.User)
-    describe()
-    if (!moving && t.home) finish()
+    pet.replace(arrived ? 'wag' : 'run', Priority.User)
+    draw(game)
+    if (arrived && game.home) finish()
+  }
+
+  function move(i: number, sliding = false) {
+    if (game.home || i === game.end) return
+    if (game.moveTo(i)) describe()
+    else if (!sliding) hint.textContent = game.tiles[i] === '#' ? '小树挡住啦。' : '沿亮格直走，转弯再点一次。'
   }
 
   function undo() {
     if (game.home) return
-    moving = 0
-    suggested = undefined
     game.undo()
-    pet.replace('wag', Priority.User)
     describe()
   }
 
@@ -62,7 +79,9 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
     const y = (i: number) => Math.floor(i / n) + .5
     ctx.setTransform(unit, 0, 0, unit, 0, 0)
     ctx.clearRect(0, 0, n, n)
-    const choices = t.options()
+    const choices = t.options(n)
+    const reached = Math.floor(position)
+    const walked = track.slice(0, reached + 1)
     for (let i = 0; i < n * n; i++) {
       ctx.save()
       ctx.translate(x(i), y(i))
@@ -82,13 +101,14 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
         const image = assets.get(tree ? 'tree' : 'doghouse').image
         const w = tree ? .81 : .9
         ctx.drawImage(image, -w/2, .41 - w * image.height/image.width, w, w * image.height/image.width)
-      } else if (t.tiles[i] === '*' && !t.path.includes(i)) {
+      } else if (t.tiles[i] === '*' && !walked.includes(i)) {
         ctx.translate(0, reduce.matches ? 0 : Math.sin(pet.elapsed / 300) * .035)
         ctx.beginPath()
         for (let j = 0; j < 10; j++) {
           const r = j % 2 ? .16 : .31
           ctx.lineTo(Math.sin(j * Math.PI / 5) * r, -Math.cos(j * Math.PI / 5) * r)
         }
+        ctx.closePath()
         ctx.lineJoin = 'round'
         ctx.lineWidth = .09
         ctx.strokeStyle = '#fff9ce'
@@ -98,20 +118,21 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
         ctx.stroke()
         ctx.fillStyle = '#ffbe2a'
         ctx.fill()
-      } else if (!t.path.includes(i)) {
-        ctx.fillStyle = open ? '#cc9c47' : '#93bb62'
+      } else if (!walked.includes(i)) {
+        const queued = t.path.includes(i)
+        ctx.fillStyle = queued ? '#ba7732' : open ? '#cc9c47' : '#93bb62'
         ctx.beginPath()
-        ctx.arc(0, 0, open ? .075 : .035, 0, Math.PI * 2)
+        ctx.arc(0, 0, queued ? .115 : open ? .075 : .035, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.restore()
     }
-    const prev = t.path.at(-2) ?? t.end
-    const px = x(t.end) + (x(prev) - x(t.end)) * moving / 160
-    const py = y(t.end) + (y(prev) - y(t.end)) * moving / 160
+    const prev = track[reached], next = track[reached + 1] ?? prev
+    const px = x(prev) + (x(next) - x(prev)) * (position - reached)
+    const py = y(prev) + (y(next) - y(prev)) * (position - reached)
     ctx.lineJoin = ctx.lineCap = 'round'
     ctx.beginPath()
-    for (const i of t.path.slice(0, -1)) ctx.lineTo(x(i), y(i))
+    for (const i of walked) ctx.lineTo(x(i), y(i))
     ctx.lineTo(px, py)
     ctx.strokeStyle = '#cb944f'
     ctx.lineWidth = .36
@@ -120,7 +141,7 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
     ctx.lineWidth = .285
     ctx.stroke()
     ctx.fillStyle = '#c28d4d'
-    for (const i of t.path.slice(0, -1)) {
+    for (const i of walked) {
       ctx.beginPath()
       ctx.arc(x(i), y(i), .053, 0, Math.PI * 2)
       ctx.fill()
@@ -141,21 +162,37 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
     const r = canvas.getBoundingClientRect()
     const col = Math.floor((e.clientX - r.left) / r.width * game.size)
     const row = Math.floor((e.clientY - r.top) / r.height * game.size)
-    if (Math.min(col, row) >= 0 && Math.max(col, row) < game.size) move(row * game.size + col)
+    if (Math.min(col, row) < 0 || Math.max(col, row) >= game.size) return
+    const i = row * game.size + col
+    if (lastCell === i) return
+    move(i, lastCell !== -1)
+    lastCell = i
   }
+  // Keep a fast stroke from swallowing the next tap as a browser fling.
+  canvas.addEventListener('touchmove', e => {
+    if (e.cancelable) e.preventDefault()
+  }, { passive: false })
   canvas.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
     drag = e.pointerId
+    lastCell = -1
     point(e)
   }
-  canvas.onpointermove = e => { if (drag === e.pointerId) point(e) }
-  canvas.onlostpointercapture = () => { drag = undefined }
+  canvas.onpointermove = e => {
+    if (drag !== e.pointerId) return
+    for (const sample of e.getCoalescedEvents?.() ?? []) point(sample)
+    point(e)
+  }
+  canvas.onpointerup = e => { if (drag === e.pointerId) point(e) }
+  canvas.onlostpointercapture = e => { if (drag === e.pointerId) drag = undefined }
   canvas.onkeydown = e => {
     const keys: Record<string, number> = { ArrowUp: -game.size, ArrowDown: game.size, ArrowLeft: -1, ArrowRight: 1 }
     if (e.key === 'Backspace') undo()
-    else if (e.key in keys) move(game.end + keys[e.key])
-    else return
+    else if (e.key in keys) {
+      const i = game.end + keys[e.key]
+      if (game.tiles[i] && game.adjacent(game.end, i)) move(i)
+    } else return
     e.preventDefault()
   }
 
@@ -172,14 +209,8 @@ export const mount: Mount = ({ board, assets, reduce, change, finish }, chapter,
     },
     update(dt) {
       pet.update(dt)
-      if (moving) {
-        moving = Math.max(0, moving - dt)
-        if (!moving) {
-          if (game.home) return finish()
-          pet.replace('wag', Priority.User)
-        }
-      }
-      if (!reduce.matches || moving) draw(game)
+      if (pet.action === 'run') advance(dt)
+      else if (!reduce.matches) draw(game)
     },
   }
 }

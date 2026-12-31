@@ -1,8 +1,10 @@
 import { test } from 'node:test'
+import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { Trail } from '../src/adventure/trail/Trail'
 import meadow from '../src/adventure/trail/levels.json'
 import { Connect, connection } from '../src/adventure/connect/Connect'
+import { pictures } from '../src/adventure/connect/pictures'
 import picnic from '../src/adventure/connect/levels.json'
 import { Player } from '../src/Player'
 
@@ -67,6 +69,59 @@ test('a trail cannot wrap, cut diagonally, cross itself or step through a tree',
   t.undo()
   assert.equal(t.stars, 0)
   assert.equal(t.finish(), undefined)
+})
+
+test('a distant tap traces every cell and dragging back unwinds only the last straight line', () => {
+  const t = new Trail(0)
+  assert.deepEqual(t.options(), [13, 8])
+  assert.deepEqual(t.options(t.size), [13, 14, 15, 8, 4, 0])
+  assert(t.moveTo(15))
+  assert.deepEqual(t.path, [12, 13, 14, 15])
+  assert.equal(t.stars, 1)
+  assert(t.moveTo(12))
+  assert.deepEqual(t.path, [12])
+  assert.equal(t.stars, 0)
+  assert(t.moveTo(14))
+  assert(t.moveTo(2))
+  assert.deepEqual(t.path, [12, 13, 14, 10, 6, 2])
+  assert.equal(t.stars, 2)
+  assert(!t.moveTo(13))
+  assert.equal(t.hint(), 3)
+  t.undo()
+  assert.equal(t.end, 6)
+  assert.equal(t.stars, 1)
+  assert(t.moveTo(2) && t.moveTo(3))
+  assert(!t.moveTo(2))
+  assert.equal(t.finish(), 3)
+})
+
+test('long moves reject an entire blocked route, including wraparound, crossed paths and passing home', () => {
+  const t = new Trail(0)
+  assert(!t.moveTo(9))
+  assert(!t.moveTo(11))
+  assert(t.moveTo(13))
+  assert(!t.moveTo(1))
+  assert.deepEqual(t.path, [12, 13])
+  assert(t.moveTo(9) && t.moveTo(10) && t.moveTo(14))
+  assert(!t.moveTo(12))
+  assert.equal(t.end, 14)
+  const throughHome = new Trail(3)
+  assert(throughHome.moveTo(24))
+  assert(!throughHome.moveTo(20))
+  assert(throughHome.moveTo(22))
+  assert(throughHome.home)
+})
+
+test('tapping only the corners reproduces all ten full three-star routes', () => {
+  for (const i of meadow.keys()) {
+    const { path } = solve(i)
+    const t = new Trail(i)
+    for (let j = 1; j < path.length; j++) {
+      if (j === path.length - 1 || path[j] - path[j - 1] !== path[j + 1] - path[j]) assert(t.moveTo(path[j]))
+    }
+    assert.deepEqual(t.path, path)
+    assert.equal(t.finish(), 3)
+  }
 })
 
 test('first clear, star improvement and repeat runs pay once and retain best score', () => {
@@ -162,6 +217,25 @@ function clearPicnic(index: number, seed = 11) {
   }
   return game
 }
+
+test('picnic deals every picture in pairs and covers the full collection across levels', () => {
+  const seen = new Set<string>()
+  for (const i of picnic.keys()) {
+    const game = new Connect(i)
+    const paths = new Set<string>()
+    assert(!(game.pictures.includes('tomato') && game.pictures.includes('tomato-plant')))
+    game.pictures.forEach((id, index) => {
+      const [path, title] = pictures[id]
+      assert(title && existsSync(new URL('../public/' + path + '.png', import.meta.url)), id)
+      const count = game.tiles.filter(value => value === index + 1).length
+      assert(count > 0 && count % 2 === 0, id)
+      paths.add(path)
+      seen.add(id)
+    })
+    assert.equal(paths.size, game.pictures.length)
+  }
+  assert.deepEqual(seen, new Set(Object.keys(pictures)))
+})
 
 test('all picnic boards clear without a paid reshuffle across many deals', () => {
   for (let i = 0; i < picnic.length; i++) {

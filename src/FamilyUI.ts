@@ -144,7 +144,7 @@ export function setupFamily(family: FamilyProfile, needs: PetNeeds, returning: b
   }
 
   return {
-    update,
+    update, refresh,
     reward(action: 'pet' | 'meal' | 'play' | number, showGain = true) {
       const before = family.progress.level
       const next = family.nextUnlock

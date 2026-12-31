@@ -5,7 +5,7 @@ export const games = {
   trail: {
     title: '回家之路', level: 1, chapters: ['meadow'],
     cover: ['items/furniture/tree', 'items/furniture/doghouse', 'shiba/run/2'],
-    intro: '点亮格带我回家，每格只走一次。',
+    intro: '点亮格直走，或滑动带我回家。',
     rule: '到家得 1 星，每捡一颗再加 1 星。',
     victory: (stars: number) => stars === 3 ? '把星星都带回家啦！' : '顺利到家啦！',
     load: () => import('./trail/view'),

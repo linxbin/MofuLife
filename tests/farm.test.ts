@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Player } from '../src/Player'
+import { crops, varieties } from '../src/Farm'
+import { FamilyProfile } from '../src/FamilyProfile'
 
 test('farm preserves a growing plot, harvests once, and separates storing from selling', () => {
   let level = 1
@@ -143,4 +145,36 @@ test('old expansion fees are refunded once and existing crops survive new purcha
   assert.equal(load().plots[0]?.id, 'corn')
   assert.equal(load().plots[3]?.ready, 50000)
   assert.equal(load().harvestCount('corn'), 2)
+})
+
+test('all ten crops unlock at the announced level and keep timers, XP and sale values across reloads', () => {
+  const levels = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15]
+  const durations = [10, 20, 30, 60, 90, 120, 180, 360, 480, 720]
+  assert.equal(varieties.length, levels.length)
+  const family = new FamilyProfile()
+  family.adopt('小林', '团子')
+  for (const [i, id] of varieties.entries()) {
+    const crop = crops[id]
+    const level = levels[i]
+    while (family.progress.level < level - 1) family.addExperience(family.progress.goal)
+    assert.equal(family.nextUnlock?.level, level)
+    assert.ok(family.nextUnlock?.name.includes(crop.name))
+    let raw = ''
+    const load = () => new Player({ getItem: () => raw, setItem: (_, value) => { raw = value } },
+      () => family.progress.level)
+    const ready = 1000 + durations[i] * 60_000
+    assert(!load().plant(0, id, 1000))
+    family.addExperience(family.progress.goal)
+    assert(load().plant(0, id, 1000))
+    assert.equal(load().coins, 200 - crop.cost)
+    assert.deepEqual(load().plots[0], { id, ready })
+    assert(!load().harvest(0, ready - 1))
+    assert.equal(load().harvest(0, ready)?.xp, crop.xp)
+    assert(!load().harvest(0, ready))
+    assert.equal(load().harvestCount(id), 1)
+    assert(load().sellCrop(id))
+    assert.equal(load().coins, 200 - crop.cost + crop.price)
+    assert.equal(load().harvestCount(id), 0)
+  }
+  assert.equal(family.nextUnlock, undefined)
 })

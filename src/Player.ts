@@ -39,7 +39,7 @@ function localDay(date: Date) {
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
 }
 
-const key = 'mofu-life.player.v1'
+export const key = 'mofu-life.player.v1'
 type Save = {
   version: 1 | 2
   coins: number

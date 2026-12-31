@@ -2,25 +2,24 @@ import type { StoragePort } from './PetNeeds'
 import { games } from './adventure/catalog'
 import { crops, land } from './Farm'
 
-const key = 'mofu-life.family.v1'
+export const key = 'mofu-life.family.v1'
 const limits = { pet: 1, meal: 2, play: 3 }
 const points = { pet: 1, meal: 2, play: 2 }
-const xpGoal = (level: number) => level * 50
+export const xpGoal = (level: number) => level * 50
 export const unlocks = {
   frisbee: { level: 2, name: '飞盘和农场' },
-  dailySnack: { level: land[1].level, name: '每日小零食与 6 格上限' },
-  third: { level: land[2].level, name: '土地上限 9 格' },
-  corn: { level: crops.corn.level, name: '玉米与 12 格上限' },
-  fourth: { level: land[4].level, name: '土地上限 16 格' },
-  pumpkin: { level: crops.pumpkin.level, name: '南瓜与 20 格上限' },
-  berry: { level: crops.berry.level, name: '草莓与 25 格上限' },
+  dailySnack: { level: land[1].level, name: '每日小零食' },
 }
-const milestones = Object.values(unlocks).map(item => ({ ...item }))
-for (const game of Object.values(games)) {
-  const milestone = milestones.find(item => item.level === game.level)
-  if (milestone) milestone.name += '、' + game.title
-  else milestones.push({ level: game.level, name: game.title })
+const milestones: { level: number, name: string }[] = []
+function addUnlock(level: number, name: string) {
+  const existing = milestones.find(item => item.level === level)
+  if (existing) existing.name += '、' + name
+  else milestones.push({ level, name })
 }
+for (const item of Object.values(unlocks)) addUnlock(item.level, item.name)
+for (const crop of Object.values(crops)) addUnlock(crop.level, crop.name)
+for (const tier of land.slice(1)) addUnlock(tier.level, tier.size + ' 格土地上限')
+for (const game of Object.values(games)) addUnlock(game.level, game.title)
 milestones.sort((a, b) => a.level - b.level)
 
 type Care = keyof typeof limits

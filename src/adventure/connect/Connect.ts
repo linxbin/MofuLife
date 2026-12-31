@@ -43,15 +43,17 @@ export function connection(tiles: readonly number[], cols: number, a: number, b:
 export class Connect {
   readonly tiles: number[]
   readonly cols: number
+  readonly pictures: readonly string[]
   mistakes = 0
   private paid = false
 
   constructor(readonly index: number, random = Math.random, readonly chapter: Chapter = 'picnic') {
     const config = chapters[chapter]
     if (config.game !== 'connect') throw new Error('章节与玩法不匹配')
-    const { cols, rows, kinds } = config.levels[index]
+    const { cols, rows, pictures } = config.levels[index]
     this.cols = cols
-    this.tiles = Array.from({ length: cols * rows }, (_, i) => 1 + Math.floor(i / 2) % kinds)
+    this.pictures = pictures
+    this.tiles = Array.from({ length: cols * rows }, (_, i) => 1 + Math.floor(i / 2) % pictures.length)
     for (let i = this.tiles.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1))
       this.swap(i, j)

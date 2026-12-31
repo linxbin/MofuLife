@@ -1,5 +1,5 @@
 import './farm.css'
-import { crops, varieties, cells } from './Farm'
+import { crops, varieties, cells, ripeSprites } from './Farm'
 import type { Player } from './Player'
 import type { PetBehavior } from './PetBehavior'
 import type { FamilyProfile } from './FamilyProfile'
@@ -147,7 +147,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
       button.className = phase
       button.querySelector('span, .plot-lock')?.remove()
       if (plant) {
-        const image = mature ? (plant.id === 'corn' ? 'maize' : plant.id) : phase
+        const image = mature ? ripeSprites[plant.id] ?? plant.id : phase
         button.insertAdjacentHTML('beforeend', '<span>' + icon(image) + '</span>')
       }
     })
@@ -165,7 +165,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   function open(title: string, info: string) {
     el('farm-title').textContent = title
     el('farm-info').textContent = info
-    buttons.classList.remove('land-actions')
+    buttons.classList.remove('land-actions', 'seed-grid')
     buttons.replaceChildren()
     if (!sheet.open) sheet.showModal()
   }
@@ -175,6 +175,7 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     b.disabled = disabled
     b.onclick = action
     buttons.append(b)
+    return b
   }
   function done(text: string) {
     sheet.close()
@@ -251,15 +252,24 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
     }
     if (plant) return showTip(i)
     open('购买并播种', '')
+    buttons.classList.add('seed-grid')
     for (const id of varieties) {
       const c = crops[id]
       const locked = level() < c.level
-      const price = locked ? 'Lv.' + c.level : player.coins < c.cost ? '余额不足' : c.cost + ' 金币'
+      const short = player.coins < c.cost
       const time = c.minutes < 60 ? c.minutes + ' 分钟' : c.minutes / 60 + ' 小时'
-      option(icon(id) + `<span>${c.name} <time datetime="PT${c.minutes}M">${time}</time><small>售 ${c.price} 币 · 经验 +${c.xp}</small></span><b>${price}</b>`, () => {
+      const price = locked ? 'Lv.' + c.level + ' 解锁' : '<i class="coin"></i>' + c.cost
+      const detail = locked ? '' : short ? '差 ' + (c.cost - player.coins) + ' 金币' : '售 ' + c.price + ' · 经验 +' + c.xp
+      const card = option(icon(id) + `<strong>${c.name}</strong><time datetime="PT${c.minutes}M">${time}</time>
+        <span><b>${price}</b>${detail}</span>`, () => {
         if (player.plant(i, id, Date.now())) done('种下了' + c.name + '　金币 −' + c.cost)
-      }, locked || player.coins < c.cost)
+      }, locked || short)
+      card.dataset.crop = id
+      card.classList.toggle('locked', locked)
+      card.setAttribute('aria-label', c.name + '，' + time + '，' + (locked ? price :
+        '种子 ' + c.cost + ' 金币，' + (short ? detail : '售价 ' + c.price + ' 金币，经验 +' + c.xp)))
     }
+    buttons.scrollTop = 0
   }
 
   function celebrate(plot: HTMLButtonElement) {
@@ -315,6 +325,10 @@ export function setupFarm(player: Player, family: FamilyProfile, pet: PetMovemen
   render()
   return {
     get active() { return active },
+    refresh() {
+      if (active && !player.farmOpen) switchScene(false)
+      else render()
+    },
     update(dt: number) {
       checkAt -= dt
       if (checkAt <= 0) { render(); checkAt = 500 }
